@@ -1,0 +1,6 @@
+true_class,pred_ACK,pred_BCC,pred_NEV,pred_SCC,pred_SEK
+ACK,79,15,4,8,2
+BCC,7,104,3,9,2
+NEV,0,1,33,1,2
+SCC,3,13,0,11,1
+SEK,1,1,8,0,25

@@ -9,3 +9,6 @@
 - [ ] 7. Seçilen best.pt → weights/best.pt ; `app.py` ile Grad-CAM GUI
 - [ ] 8. `api.py` backend + iOS uygulaması
 - [ ] 9. Sunum (sınıf dağılım tablosu, eğri grafikleri, confusion matrix, Grad-CAM örnekleri)
+
+
+DenseNet tamamlandı

@@ -1,0 +1,19 @@
+# Datasets & dataset archives
+Dataset/
+skin-cancer/
+proje_colab/Dataset/
+proje_colab.zip
+
+# Python environment & local wheel cache (>100MB torch wheel)
+venv/
+.venv/
+.wheels/
+__pycache__/
+*.py[cod]
+*$py.class
+
+# OS & tool artifacts
+.DS_Store
+.commandcode/
+*.tmp
+.best.pt.tmp

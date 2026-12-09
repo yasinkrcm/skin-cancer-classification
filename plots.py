@@ -16,7 +16,7 @@ def plot_history(history_csv, out_png, title='', events=None):
     h = read_history(history_csv)
     epochs = h['epoch']
     events = events or []
-    fig, axes = plt.subplots(1, 3, figsize=(15, 5.1 if events else 4.6), layout='constrained')
+    fig, axes = plt.subplots(1, 3, figsize=(15, 5.4 if events else 4.6), layout='constrained')
     for idx, (ax, (key, name)) in enumerate(zip(axes, [('loss', 'Loss'), ('accuracy', 'Accuracy'), ('macro_f1', 'Macro-F1')])):
         ax.plot(epochs, h[f'train_{key}'], label='Train', marker='o', ms=3)
         ax.plot(epochs, h[f'val_{key}'], label='Validation', marker='o', ms=3)

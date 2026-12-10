@@ -1,0 +1,804 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8" />
+<title>Derin Öğrenme Proje Sunumu — Cilt Lezyonu Sınıflandırma</title>
+<style>
+  @page {
+    size: 13.333in 7.5in;
+    margin: 0;
+  }
+  * {
+    box-sizing: border-box;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+  html, body {
+    margin: 0;
+    padding: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Helvetica Neue", Arial, sans-serif;
+    color: #1e293b;
+    background: #ffffff;
+  }
+  .slide {
+    width: 13.333in;
+    height: 7.5in;
+    overflow: hidden;
+    page-break-after: always;
+    break-after: page;
+    display: flex;
+    flex-direction: column;
+    background: #f0f3f7;
+    position: relative;
+  }
+  .slide:last-child {
+    page-break-after: auto;
+    break-after: auto;
+  }
+  /* Cover Slide */
+  .cover-slide {
+    background: #0f243e;
+    color: #ffffff;
+    justify-content: space-between;
+  }
+  .cover-body {
+    padding: 1.05in 0.9in 0.4in 0.9in;
+    display: flex;
+    flex-direction: column;
+    gap: 0.28in;
+  }
+  .cover-title {
+    font-size: 32pt;
+    font-weight: 800;
+    line-height: 1.18;
+    letter-spacing: 0.3px;
+    color: #ffffff;
+  }
+  .cover-sub {
+    font-size: 14.5pt;
+    line-height: 1.45;
+    color: #d6e2ef;
+    font-weight: 400;
+  }
+  .cover-bullets {
+    margin: 0.14in 0 0 0;
+    padding-left: 0.24in;
+    display: flex;
+    flex-direction: column;
+    gap: 0.14in;
+    font-size: 12pt;
+    line-height: 1.45;
+    color: #eef4fa;
+  }
+  .cover-bullets code {
+    background: rgba(255,255,255,0.12);
+    padding: 1px 6px;
+    border-radius: 4px;
+    font-size: 11pt;
+  }
+  .cover-footer {
+    height: 0.52in;
+    background: #007b74;
+    padding: 0 0.9in;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 11.5pt;
+    font-weight: 700;
+    color: #ffffff;
+  }
+  /* Header */
+  .header {
+    background: #0f243e;
+    color: #ffffff;
+    padding: 0.16in 0.48in 0.14in 0.48in;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-shrink: 0;
+  }
+  .header-title {
+    font-size: 17.5pt;
+    font-weight: 800;
+    line-height: 1.2;
+    color: #ffffff;
+  }
+  .header-title .sep {
+    color: #93b4d4;
+    font-weight: 400;
+    margin: 0 4px;
+  }
+  .header-sub {
+    margin-top: 3px;
+    font-size: 9.8pt;
+    color: #b8c9dc;
+  }
+  .page-num {
+    font-size: 10.5pt;
+    font-weight: 600;
+    color: #e2e8f0;
+    white-space: nowrap;
+  }
+  .teal-bar {
+    height: 4px;
+    background: #007b74;
+    flex-shrink: 0;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.12);
+  }
+  /* Content area */
+  .content {
+    flex: 1;
+    padding: 0.24in 0.42in 0.26in 0.42in;
+    display: flex;
+    gap: 0.22in;
+    overflow: hidden;
+    min-height: 0;
+  }
+  .col-stack {
+    flex-direction: column;
+  }
+  .grid-2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.24in;
+  }
+  .split-38-62 {
+    display: grid;
+    grid-template-columns: 0.39fr 0.61fr;
+    gap: 0.22in;
+  }
+  .split-62-38 {
+    display: grid;
+    grid-template-columns: 0.62fr 0.38fr;
+    gap: 0.20in;
+  }
+  .split-68-32 {
+    display: grid;
+    grid-template-columns: 0.68fr 0.32fr;
+    gap: 0.20in;
+  }
+  .split-65-35 {
+    display: grid;
+    grid-template-columns: 0.66fr 0.34fr;
+    gap: 0.20in;
+  }
+  .flex-1 {
+    flex: 1;
+    min-height: 0;
+  }
+  .h-52 {
+    height: 2.95in;
+    flex-shrink: 0;
+  }
+  .h-46 {
+    height: 2.65in;
+    flex-shrink: 0;
+  }
+  /* Cards */
+  .card {
+    background: #ffffff;
+    border: 1px solid #d8e1eb;
+    border-radius: 12px;
+    padding: 0.22in 0.26in;
+    box-shadow: 0 3px 10px rgba(15, 36, 62, 0.06);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .card.cream {
+    background: #fdf9ea;
+    border-color: #e4deb3;
+  }
+  .card h3 {
+    margin: 0 0 0.13in 0;
+    font-size: 13.5pt;
+    font-weight: 800;
+    color: #0f243e;
+  }
+  .card ul {
+    margin: 0;
+    padding-left: 0.18in;
+    display: flex;
+    flex-direction: column;
+    gap: 0.11in;
+    font-size: 10.6pt;
+    line-height: 1.42;
+    color: #1e293b;
+  }
+  .card ul.compact-list {
+    gap: 0.08in;
+    font-size: 10.3pt;
+  }
+  .card code {
+    background: #eef2f6;
+    padding: 1px 4px;
+    border-radius: 3px;
+    font-size: 9.5pt;
+    color: #0f243e;
+  }
+  /* Figure containers */
+  .fig-box {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    padding: 0.06in;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    min-height: 0;
+  }
+  .fig-box img {
+    max-width: 100%;
+    max-height: 100%;
+    width: auto;
+    height: auto;
+    object-fit: contain;
+    display: block;
+  }
+  /* Tables */
+  .data-table {
+    width: 100%;
+    border-collapse: collapse;
+    background: #ffffff;
+    border-radius: 8px;
+    overflow: hidden;
+    box-shadow: 0 2px 8px rgba(15, 36, 62, 0.05);
+    font-size: 10pt;
+    flex-shrink: 0;
+  }
+  .data-table th {
+    background: #0f243e;
+    color: #ffffff;
+    font-weight: 700;
+    padding: 8px 10px;
+    text-align: center;
+    border-right: 1px solid #1e3a5f;
+  }
+  .data-table th:first-child {
+    text-align: left;
+    padding-left: 14px;
+  }
+  .data-table td {
+    padding: 7px 10px;
+    text-align: center;
+    border-bottom: 1px solid #e2e8f0;
+    color: #1e293b;
+  }
+  .data-table td:first-child {
+    text-align: left;
+    padding-left: 14px;
+  }
+  .data-table tr:nth-child(even) {
+    background: #f8fafc;
+  }
+  .data-table tr.highlight {
+    background: #e6f2f1 !important;
+  }
+  .data-table tr.total-row {
+    background: #e9eff5 !important;
+    font-weight: 700;
+  }
+  .data-table tr.pending td {
+    color: #64748b;
+    font-style: italic;
+  }
+  .sub-fig {
+    margin-top: 0.10in;
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+  }
+  .sub-fig img {
+    max-width: 100%;
+    max-height: 100%;
+    object-fit: contain;
+    border-radius: 6px;
+    border: 1px solid #e2e8f0;
+  }
+  .mini-conf {
+    margin-top: 0.12in;
+    padding-top: 0.10in;
+    border-top: 1px solid #e2e8f0;
+  }
+  .mini-title {
+    font-size: 9.8pt;
+    font-weight: 700;
+    color: #0f243e;
+  }
+  .mini-sub {
+    font-size: 8.6pt;
+    color: #475569;
+    margin: 2px 0 6px 0;
+  }
+  .mini-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 8.6pt;
+  }
+  .mini-table th {
+    background: #0f243e;
+    color: #ffffff;
+    padding: 4px 6px;
+    text-align: center;
+  }
+  .mini-table td {
+    padding: 3px 6px;
+    text-align: center;
+    border-bottom: 1px solid #e2e8f0;
+  }
+</style>
+</head>
+<body>
+
+    <div class="slide cover-slide">
+      <div class="cover-body">
+        <div class="cover-title">CİLT LEZYONLARININ<br>DENSENET VARYANTLARI İLE SINIFLANDIRILMASI</div>
+        <div class="cover-sub">5 Cilt Lezyonu Sınıfının (ACK / BCC / NEV / SCC / SEK) Klinik Analizi,<br>DenseNet-121 / 169 / 201 Kıyaslaması, Grad-CAM Görselleştirme, Masaüstü GUI ve Mobil Prototip</div>
+        <ul class="cover-bullets">
+          <li><strong>Veri Seti:</strong> PAD-UFES-20 Cilt Lezyonu Veri Seti (Pacheco et al., 2020) — 2.217 Temiz Görüntü, 1.346 Hasta Grubu</li>
+          <li><strong>Yöntem:</strong> Hasta Bazlı MILP Grup Bölme (%70 Train / %15 Val / %15 Test) | Early Stopping (Patience = 15 Epoch)</li>
+          <li><strong>Prototip:</strong> PySide6 Masaüstü Karar Destek Arayüzü (<code>app.py</code>) + FastAPI (<code>api.py</code>) &amp; SwiftUI iOS Uygulaması</li>
+        </ul>
+      </div>
+      <div class="cover-footer">
+        <span>Yasin Karaçam &nbsp;|&nbsp; [Öğrenci No] &nbsp;|&nbsp; Derin Öğrenme Dersi</span>
+        <span>1 / 17</span>
+      </div>
+    </div>
+    
+    <div class="slide">
+      
+    <div class="header">
+      <div class="header-left">
+        <div class="header-title"><span class="sec-tag">BÖLÜM 1</span> <span class="sep">|</span> Hastalık Tanıtımı: Cilt Lezyonları ve Klinik Sınıflar</div>
+        <div class="header-sub">Cilt kanseri ve prekanseröz lezyonların tanımı, klinik bulguları ve ACK / BCC / NEV / SCC / SEK ayrımı</div>
+      </div>
+      <div class="page-num">2 / 17</div>
+    </div>
+    <div class="teal-bar"></div>
+    
+      <div class="content grid-2">
+        
+    <div class="card">
+      <h3>Cilt Lezyonu Sınıflandırması Nedir?</h3>
+      <ul><li><strong>Tanım:</strong> Ultraviyole (UV) maruziyeti, yaşlanma ve genetik faktörlerle deride gelişen iyi huylu, kanser öncesi (premalign) ve kötü huylu (malign) lezyonların erken ayırt edilmesidir.</li><li><strong>Belirtiler:</strong> Asimetri, sınır düzensizliği, renk heterojenliği, çap büyümesi, kanama, kabuklanma ve iyileşmeyen yaralar başlıca klinik uyarılardır.</li><li><strong>Klinik Tanı:</strong> Klinik/dermatoskopik muayenenin ardından şüpheli olgularda altın standart olarak histopatolojik biyopsi ile kesin tanı konur.</li><li><strong>Yapay Zekânın Rolü:</strong> Birinci basamak ön-taramada yüksek riskli lezyonları önceliklendirir ve Grad-CAM tabanlı görsel karar desteği sunar.</li></ul>
+    </div>
+    
+        
+    <div class="card">
+      <h3>İncelenen 5 Sınıf ve Klinik Risk Ayrımı</h3>
+      <ul><li><strong>ACK (Aktinik Keratoz — Kanser Öncesi):</strong> Güneş hasarına bağlı yüzeyde kalan prekanseröz lezyon; tedavi edilmezse SCC&#x27;ye dönüşebilir (723 görüntü).</li><li><strong>BCC (Bazal Hücreli Karsinom — Kötü Huylu):</strong> En sık görülen cilt kanseri; yavaş büyür, lokal yıkım yapar ve nadiren metastaz oluşturur (833 görüntü).</li><li><strong>SCC (Skuamöz Hücreli Karsinom — Kötü Huylu):</strong> İkinci en sık cilt kanseri; BCC&#x27;den daha agresif seyreder ve metastaz riski taşır (184 görüntü).</li><li><strong>NEV &amp; SEK (İyi Huylu Lezyonlar):</strong> Melanositik nevüs (sıradan ben, 243) ve seboreik keratoz (234); acil müdahale gerektirmez, takip edilir.</li></ul>
+    </div>
+    
+      </div>
+    </div>
+    
+    <div class="slide">
+      
+    <div class="header">
+      <div class="header-left">
+        <div class="header-title"><span class="sec-tag">BÖLÜM 1</span> <span class="sep">|</span> Klinik Görüntüleme, Metadata Yapısı ve Güvenlik Durumu</div>
+        <div class="header-sub">Akıllı telefon klinik fotoğrafçılığı, biyopsi doğrulama oranı ve veri sızıntısı kısıtları</div>
+      </div>
+      <div class="page-num">3 / 17</div>
+    </div>
+    <div class="teal-bar"></div>
+    
+      <div class="content grid-2">
+        <div class="card">
+          <h3>Görüntüleme ve Klinik Veri Toplama</h3>
+          <ul class="compact-list">
+            <li><strong>Cihaz / Protokol:</strong> UFES Dermatoloji Kliniğinde (Brezilya) farklı akıllı telefon kameralarıyla çekilmiş klinik lezyon fotoğraflarıdır.</li>
+            <li><strong>Çözünürlük Çeşitliliği:</strong> Ham veride 150–3100 piksel aralığında 504 farklı boyut bulunur; eğitimde en-boy oranı korunarak 224×224 Letterbox uygulanır.</li>
+            <li><strong>Biyopsi Altın Standardı:</strong> Ham 2,298 görüntünün 1,342 tanesi (%58.4) histopatolojik biyopsi ile doğrulanmıştır.</li>
+          </ul>
+          <div class="sub-fig"><img src="file:///Users/yasinkaracam/Documents/Projects/Derin%20%C3%96%C4%9Frenme%20/output/analysis/image_stats.png" alt="Görüntü İstatistikleri" /></div>
+        </div>
+        <div class="card">
+          <h3>Veri Güvenilirliği ve Etiket Sızıntısı Kısıtları</h3>
+          <ul class="compact-list">
+            <li><strong>Eksik Metadata Riski:</strong> Cinsiyet, sigara ve cilt kanseri öyküsü sütunları 804 satırda (%35) eksiktir; eksiklik sınıflara göre dengesiz dağıldığından metadata modele verilmemiştir.</li>
+            <li><strong>Görsel Artefaktlar:</strong> Bazı ACK, BCC ve SCC fotoğraflarında lezyon çevresinde mavi/mor cerrahi kalem işaretleri vardır; sahte ipucu riski Grad-CAM ile denetlenir.</li>
+            <li><strong>Klinik Kısıt:</strong> Veri ağırlıklı açık ten tiplerini (Fitzpatrick 1–3) içerir ve ham verideki 52 melanom (MEL) örneği yetersiz sayı nedeniyle çıkarılmıştır.</li>
+          </ul>
+          <div class="sub-fig"><img src="file:///Users/yasinkaracam/Documents/Projects/Derin%20%C3%96%C4%9Frenme%20/output/analysis/sex_by_class.png" alt="Cinsiyet / Eksik Metadata" /></div>
+        </div>
+      </div>
+    </div>
+    
+    <div class="slide">
+      
+    <div class="header">
+      <div class="header-left">
+        <div class="header-title"><span class="sec-tag">BÖLÜM 2</span> <span class="sep">|</span> Veri Seti Tanıtımı: PAD-UFES-20 Künyesi ve Örnek Görüntüler</div>
+        <div class="header-sub">skin-cancer (PAD-UFES-20 / Kaggle mahdavi1202) temizlik adımları ve 5 sınıftan örnekler</div>
+      </div>
+      <div class="page-num">4 / 17</div>
+    </div>
+    <div class="teal-bar"></div>
+    
+      <div class="content split-38-62">
+        <div class="card">
+          <h3>Veri Seti Künyesi</h3>
+          <ul class="compact-list">
+            <li><strong>Kaynak:</strong> Pacheco et al. (PAD-UFES-20, Data in Brief 2020) — Kaggle mahdavi1202/skin-cancer.</li>
+            <li><strong>Ham Veri:</strong> 1,373 hastaya (1,641 lezyon) ait 2,298 adet etiketli klinik cilt görüntüsü.</li>
+            <li><strong>MEL Dışlama (2.298 → 2.246):</strong> Melanom (MEL) sınıfı yalnızca 52 görüntü (%2,3) içerdiğinden val/test (%15) payında güvenilir ölçüm yapılamadığı için çıkarılmıştır.</li>
+            <li><strong>Piksel Temizliği (2.246 → 2.217):</strong> split.py SHA-256 kontrolüyle 3 kopya ve 26 çelişkili görüntü çıkarılarak 2.217 temiz görüntü (1.346 hasta) elde edilmiştir.</li>
+          </ul>
+          <div class="sub-fig"><img src="file:///Users/yasinkaracam/Documents/Projects/Derin%20%C3%96%C4%9Frenme%20/output/analysis/class_distribution.png" alt="Ham Sınıf Dağılımı" /></div>
+        </div>
+        <div class="fig-box">
+          <img src="file:///Users/yasinkaracam/Documents/Projects/Derin%20%C3%96%C4%9Frenme%20/output/presentation/figures/fig04_samples.png" alt="Örnek Görüntüler" />
+        </div>
+      </div>
+    </div>
+    
+    <div class="slide">
+      
+    <div class="header">
+      <div class="header-left">
+        <div class="header-title"><span class="sec-tag">BÖLÜM 2</span> <span class="sep">|</span> Hasta Bazlı (Patient-Level) Bölme ve Görüntü Ön İşleme</div>
+        <div class="header-sub">MILP grup optimizasyonu ile sıfır sızıntı ve AlbumentationsX + Mixup/CutMix adımları</div>
+      </div>
+      <div class="page-num">5 / 17</div>
+    </div>
+    <div class="teal-bar"></div>
+    
+      <div class="content grid-2">
+        
+    <div class="card">
+      <h3>Hasta Bazlı Bölme (Sıfır Sızıntı)</h3>
+      <ul><li><strong>Hasta Kimliği (patient_id):</strong> Aynı hastanın tüm lezyon ve çekimleri tek grupta tutulur; kopya piksel eşleşmeleri Union-Find ile birleştirilir.</li><li><strong>MILP Grup Optimizasyonu:</strong> split.py içinde scipy.optimize.milp ile %70 / %15 / %15 hedeflerine en yakın bölme hesaplanır (rastgele bölmede %59,7 hasta sızıntısı oluşurdu).</li><li><strong>Doğrulama (0 Kesişim):</strong> analyze_data.py --dataset Dataset raporuyla 1.346 hasta grubunun 0 tanesinin birden çok bölümde yer aldığı doğrulanmıştır.</li></ul>
+    </div>
+    
+        
+    <div class="card">
+      <h3>Ön İşleme ve Veri Artırma</h3>
+      <ul><li><strong>Boyutlandırma (Letterbox):</strong> Görüntüler en-boy oranı korunarak siyah kenarlıkla 224×224 piksele tamamlanır ve ImageNet ortalaması/std ile normalize edilir.</li><li><strong>Augmentation (Yalnızca Train):</strong> AlbumentationsX ile yatay/dikey çevirme, 90° döndürme, Affine (±45°), ColorJitter, Blur/Noise ve CoarseDropout uygulanır; Val/Test&#x27;te kapalıdır.</li><li><strong>Sınıf Dengesizliği &amp; Düzenlileştirme:</strong> 4,5× dengesizlik için sqrt sınıf ağırlıklı CrossEntropy, Mixup (0,2) / CutMix (1,0) ve Label Smoothing (0,1) desteklenir.</li></ul>
+    </div>
+    
+      </div>
+    </div>
+    
+    <div class="slide">
+      
+    <div class="header">
+      <div class="header-left">
+        <div class="header-title"><span class="sec-tag">BÖLÜM 2</span> <span class="sep">|</span> Train / Validation / Test Sınıf Dağılım Tablosu (%70 / %15 / %15)</div>
+        <div class="header-sub">Eğitim, doğrulama ve test kümelerindeki görüntü ve benzersiz hasta sayıları</div>
+      </div>
+      <div class="page-num">6 / 17</div>
+    </div>
+    <div class="teal-bar"></div>
+    
+      <div class="content col-stack">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Lezyon Sınıfı</th><th>Train Görüntü</th><th>Train Hasta</th>
+              <th>Val Görüntü</th><th>Val Hasta</th>
+              <th>Test Görüntü</th><th>Test Hasta</th>
+              <th>Toplam Görüntü</th><th>Toplam Hasta</th>
+            </tr>
+          </thead>
+          <tbody><tr><td><strong>ACK</strong></td><td>506</td><td>396</td><td>109</td><td>72</td><td>108</td><td>54</td><td>723</td><td>522</td></tr><tr><td><strong>BCC</strong></td><td>583</td><td>388</td><td>125</td><td>58</td><td>125</td><td>62</td><td>833</td><td>508</td></tr><tr><td><strong>NEV</strong></td><td>170</td><td>138</td><td>36</td><td>18</td><td>37</td><td>29</td><td>243</td><td>185</td></tr><tr><td><strong>SCC</strong></td><td>129</td><td>83</td><td>27</td><td>18</td><td>28</td><td>28</td><td>184</td><td>129</td></tr><tr><td><strong>SEK</strong></td><td>164</td><td>133</td><td>35</td><td>24</td><td>35</td><td>19</td><td>234</td><td>176</td></tr><tr class="total-row"><td><strong>TOPLAM</strong></td><td>1552</td><td>1036</td><td>332</td><td>118</td><td>333</td><td>192</td><td>2217</td><td>1346</td></tr></tbody>
+        </table>
+        <div class="fig-box flex-1">
+          <img src="file:///Users/yasinkaracam/Documents/Projects/Derin%20%C3%96%C4%9Frenme%20/output/presentation/figures/fig06_split_dist.png" alt="Sınıf Dağılım Grafiği" />
+        </div>
+      </div>
+    </div>
+    
+    <div class="slide">
+      
+    <div class="header">
+      <div class="header-left">
+        <div class="header-title"><span class="sec-tag">BÖLÜM 3</span> <span class="sep">|</span> Model Tanıtımı: DenseNet (2017) Tarihçesi ve Yoğun Bağlantı</div>
+        <div class="header-sub">Gao Huang, Zhuang Liu, Laurens van der Maaten &amp; Kilian Q. Weinberger (CVPR 2017)</div>
+      </div>
+      <div class="page-num">7 / 17</div>
+    </div>
+    <div class="teal-bar"></div>
+    
+      <div class="content split-38-62">
+        
+    <div class="card">
+      <h3>DenseNet Tarihçesi, Problemi ve Çözümü</h3>
+      <ul><li><strong>Tarihçe ve Yazarlar:</strong> 2017 yılında Cornell, Tsinghua ve Facebook AI Research ekibi tarafından geliştirilmiş ve CVPR 2017 En İyi Makale ödülünü almıştır.</li><li><strong>Problem:</strong> Derin CNN&#x27;lerde katman sayısı arttıkça gradyanlar geriye doğru zayıflar (vanishing gradient) ve erken katmanlardaki düşük seviye doku bilgisi kaybolur.</li><li><strong>Çözüm (Dense Connectivity):</strong> Her katman önceki tüm katmanların çıktılarını kanal birleştirme (concatenation) ile doğrudan girdi olarak alır.</li><li><strong>Dermatoloji Etkisi:</strong> Kenar, pigment ağı ve renk geçişi gibi erken görsel ipuçları kaybolmadan son sınıflandırıcıya taşınır; parametre verimliliği artar.</li></ul>
+    </div>
+    
+        <div class="fig-box">
+          <img src="file:///Users/yasinkaracam/Documents/Projects/Derin%20%C3%96%C4%9Frenme%20/output/presentation/figures/fig07_densenet_scaling.png" alt="DenseNet Ölçekleme" />
+        </div>
+      </div>
+    </div>
+    
+    <div class="slide">
+      
+    <div class="header">
+      <div class="header-left">
+        <div class="header-title"><span class="sec-tag">BÖLÜM 3</span> <span class="sep">|</span> DenseNet Mimari Özellikleri: Dense Block ve Transition Katmanı</div>
+        <div class="header-sub">Yoğun darboğaz blokları (k=32), özellik yeniden kullanımı ve boyut azaltma yapısı</div>
+      </div>
+      <div class="page-num">8 / 17</div>
+    </div>
+    <div class="teal-bar"></div>
+    
+      <div class="content col-stack">
+        <div class="fig-box h-52">
+          <img src="file:///Users/yasinkaracam/Documents/Projects/Derin%20%C3%96%C4%9Frenme%20/output/presentation/figures/fig08_densenet_arch.png" alt="DenseNet Mimarisi" />
+        </div>
+        
+    <div class="card">
+      <h3>Temel Mimari Bileşenler (timm — ImageNet Ön Eğitimi)</h3>
+      <ul><li><strong>Dense Block &amp; Growth Rate (k=32):</strong> Her darboğaz katmanı önceki tüm özellik haritalarına 32 yeni kanal ekler; toplam bilgi akışı katmanlar boyunca korunur.</li><li><strong>Bottleneck Tasarımı (1×1 + 3×3 Conv):</strong> 3×3 evrişim öncesinde 1×1 daraltma (4k=128 kanal) uygulayarak hesaplama maliyetini ve bellek tüketimini düşürür.</li><li><strong>Transition Katmanı (θ=0,5):</strong> Dense bloklar arasında 1×1 Conv ile kanal sayısını yarıya indirir ve 2×2 Average Pooling ile uzamsal boyutu küçültür.</li><li><strong>Ön Eğitim &amp; Başlık (timm):</strong> ImageNet ön eğitimli ağırlıklar, Stochastic Depth (drop_path=0,2), Dropout (0,3–0,4) ve diferansiyel öğrenme oranı kullanılmıştır.</li></ul>
+    </div>
+    
+      </div>
+    </div>
+    
+    <div class="slide">
+      
+    <div class="header">
+      <div class="header-left">
+        <div class="header-title"><span class="sec-tag">BÖLÜM 3</span> <span class="sep">|</span> Kullanılan 3 Varyantın (121, 169, 201) Teknik Farkları ve Eğitim Düzeni</div>
+        <div class="header-sub">densenet121 / densenet169 / densenet201 mimari ölçekleri, hiperparametreler ve deney kısıtları</div>
+      </div>
+      <div class="page-num">9 / 17</div>
+    </div>
+    <div class="teal-bar"></div>
+    
+      <div class="content col-stack">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Model Adı</th><th>Varyant Ölçeği</th><th>Blok Yapısı (L1–L4)</th>
+              <th>Çözünürlük</th><th>Son Kanal</th><th>Parametre</th>
+              <th>Batch×Accum</th><th>LR | Mixup/CutMix</th>
+            </tr>
+          </thead>
+          <tbody><tr><td><strong>DenseNet-121</strong></td><td>Küçük (Small)</td><td>[6, 12, 24, 16]</td><td>224 × 224</td><td>1.024</td><td>6.96 M</td><td>32 × 1 (=32)</td><td>1e-04 | Kapalı</td></tr><tr><td><strong>DenseNet-169</strong></td><td>Orta (Medium)</td><td>[6, 12, 32, 32]</td><td>224 × 224</td><td>1.664</td><td>12.49 M</td><td>32 × 1 (=32)</td><td>3e-04 | Açık (0,5)</td></tr><tr class="highlight"><td><strong>DenseNet-201</strong></td><td>Büyük (Large)</td><td>[6, 12, 48, 32]</td><td>224 × 224</td><td>1.920</td><td>18.10 M</td><td>32 × 1 (=32)</td><td>3e-4 / 1e-4 | Açık (0,5)</td></tr></tbody>
+        </table>
+        
+    <div class="card">
+      <h3>Eğitim Stratejisi ve Metodolojik Notlar</h3>
+      <ul><li><strong>Erken Durdurma &amp; Seçim:</strong> En iyi ağırlık (best.pt) doğrulama Macro-F1 skoruna göre seçilir; patience = 15 (DenseNet-121&#x27;de 10) ile erken durdurma uygulanır.</li><li><strong>Optimizasyon:</strong> AdamW, CosineAnnealingLR (Linear Warmup), sqrt sınıf ağırlıklı kayıp fonksiyonu ve Apple Silicon (MPS) üzerinde eğitim yürütülmüştür.</li><li><strong>Farklı Eğitim Rejimleri:</strong> DenseNet-121 iki aşamalı (74 epoch, LR=1e-4, Mixup kapalı); DenseNet-169 ve 201 ise güncel pipeline (Mixup/CutMix, Label Smoothing 0,1, 2 epoch backbone freeze) ile yapılandırılmıştır.</li><li><strong>Tek Çalıştırma (Single Run):</strong> Her model seed=42 sabit rastgele tohumuyla bir kez eğitilmiştir; çoklu tohum güven aralığı hesaplanmamıştır.</li></ul>
+    </div>
+    
+      </div>
+    </div>
+    
+    <div class="slide">
+      
+    <div class="header">
+      <div class="header-left">
+        <div class="header-title"><span class="sec-tag">BÖLÜM 4</span> <span class="sep">|</span> Sınıf Bazlı ROC-AUC ve Precision-Recall — Küçük Varyant (DenseNet-121 • 224×224)</div>
+        <div class="header-sub">Ağırlıklar: output/train/densenet121_20261209T182622_404694Z/best.pt | Sol: Validasyon • Sağ: Test</div>
+      </div>
+      <div class="page-num">10 / 17</div>
+    </div>
+    <div class="teal-bar"></div>
+    
+      <div class="content col-stack">
+        <div class="fig-box flex-1">
+          <img src="file:///Users/yasinkaracam/Documents/Projects/Derin%20%C3%96%C4%9Frenme%20/output/presentation/figures/fig10_roc_pr_densenet121.png" alt="DenseNet-121 ROC-PR" />
+        </div>
+        
+    <div class="card">
+      <ul class="compact-list">
+        <li><strong>Validasyon (332 Görüntü / 118 Hasta):</strong> Macro ROC-AUC = 0.9023 | Macro AP = 0.7419 (ACK: 0.9178, BCC: 0.8983, NEV: 0.9759, SCC: 0.7484, SEK: 0.9712).</li>
+        <li><strong>Test (333 Görüntü / 192 Hasta):</strong> Macro ROC-AUC = 0.8976 | Macro AP = 0.7272 (ACK: 0.9415, BCC: 0.9121, NEV: 0.9552, SCC: 0.7830, SEK: 0.8961).</li>
+      </ul>
+    </div>
+    
+      </div>
+    </div>
+    
+    <div class="slide">
+      
+    <div class="header">
+      <div class="header-left">
+        <div class="header-title"><span class="sec-tag">BÖLÜM 4</span> <span class="sep">|</span> Sınıf Bazlı ROC-AUC ve Precision-Recall — Orta Varyant (DenseNet-169 • 224×224)</div>
+        <div class="header-sub">Durum: Eğitim devam ediyor (Şu an Epoch 33) | Sol: Validasyon Kümesi • Sağ: Test Kümesi</div>
+      </div>
+      <div class="page-num">11 / 17</div>
+    </div>
+    <div class="teal-bar"></div>
+    
+      <div class="content col-stack">
+        <div class="fig-box flex-1">
+          <img src="file:///Users/yasinkaracam/Documents/Projects/Derin%20%C3%96%C4%9Frenme%20/output/presentation/figures/fig11_roc_pr_densenet169.png" alt="DenseNet-169 ROC-PR" />
+        </div>
+        
+        <div class="card">
+          <ul class="compact-list">
+            <li><strong>Durum (DenseNet-169):</strong> DenseNet-169 eğitimi şu anda devam ediyor (Şu an Epoch 33 tamamlandı).</li>
+            <li><strong>Otomatik Güncelleme:</strong> Eğitim tamamlandığında <code>python generate_presentation.py</code> çalıştırılarak Validasyon (332 görüntü / 118 hasta) ve Test (333 görüntü / 192 hasta) ROC-PR eğrileri otomatik olarak bu slayda eklenecektir.</li>
+          </ul>
+        </div>
+        
+      </div>
+    </div>
+    
+    <div class="slide">
+      
+    <div class="header">
+      <div class="header-left">
+        <div class="header-title"><span class="sec-tag">BÖLÜM 4</span> <span class="sep">|</span> Büyük Varyant (DenseNet-201 • 224×224) — ROC-PR ve Train / Validation Eğrileri</div>
+        <div class="header-sub">Üst: DenseNet-201 ROC-PR (Bekleniyor) | Alt Sol: Referans Train / Validation Eğrileri</div>
+      </div>
+      <div class="page-num">12 / 17</div>
+    </div>
+    <div class="teal-bar"></div>
+    
+      <div class="content col-stack">
+        <div class="fig-box h-46">
+          <img src="file:///Users/yasinkaracam/Documents/Projects/Derin%20%C3%96%C4%9Frenme%20/output/presentation/figures/fig12_roc_pr_densenet201.png" alt="DenseNet-201 ROC-PR" />
+        </div>
+        <div class="grid-2 flex-1">
+          <div class="fig-box">
+            <img src="file:///Users/yasinkaracam/Documents/Projects/Derin%20%C3%96%C4%9Frenme%20/output/presentation/figures/fig12_train_curves.png" alt="Train / Val Eğrileri" />
+          </div>
+          
+    <div class="card cream">
+      <h3>Eğitim Eğrilerinin Değerlendirmesi</h3>
+      <ul><li><strong>DenseNet-201 Durumu:</strong> DenseNet-201 eğitimi henüz tamamlanmadı; alt sol grafikte tamamlanan DenseNet-121 eğrileri referans olarak gösterilmektedir.</li><li><strong>DenseNet-121 Seyri:</strong> İki aşamalı eğitimde (74 epoch, 196.5 dk) en iyi doğrulama Macro-F1 (0.6904) 59. epochta seçilmiştir.</li><li><strong>Aşırı Öğrenme Kontrolü:</strong> 44–74. epoch arasında Train Accuracy 0,81 → 0,89 yükselirken Val Accuracy 0,72–0,74 bandında kalmış; best.pt ile genelleme korunmuştur.</li></ul>
+    </div>
+    
+        </div>
+      </div>
+    </div>
+    
+    <div class="slide">
+      
+    <div class="header">
+      <div class="header-left">
+        <div class="header-title"><span class="sec-tag">BÖLÜM 5</span> <span class="sep">|</span> Test Sonuçları: Varyant ve Ensemble Performans Kıyaslaması</div>
+        <div class="header-sub">Test kümesi (333 cilt lezyonu görüntüsü / 192 hasta grubu) metrikleri ve istatistiksel değerlendirme</div>
+      </div>
+      <div class="page-num">13 / 17</div>
+    </div>
+    <div class="teal-bar"></div>
+    
+      <div class="content col-stack">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Model</th><th>Ölçek</th><th>Çözünürlük</th><th>Parametre</th>
+              <th>Görüntü Acc</th><th>Precision</th><th>Recall</th>
+              <th>Macro F1</th><th>ROC-AUC</th><th>Hasta Acc</th>
+            </tr>
+          </thead>
+          <tbody><tr class="highlight"><td><strong>DenseNet-121</strong></td><td>Küçük (Small)</td><td>224×224</td><td>6.96 M</td><td>%75,68</td><td>%70,04</td><td>%71,25</td><td>%70,20</td><td>%89,76</td><td>%74,48</td></tr><tr class="pending"><td><strong>DenseNet-169</strong></td><td>Orta (Medium)</td><td>224×224</td><td>12.49 M</td><td colspan="6">Eğitim devam ediyor / bekleniyor (Epoch 33)</td></tr><tr class="pending"><td><strong>DenseNet-201</strong></td><td>Büyük (Large)</td><td>224×224</td><td>18.10 M</td><td colspan="6">Eğitim devam ediyor / bekleniyor (Bekleniyor)</td></tr></tbody>
+        </table>
+        <div class="split-62-38 flex-1">
+          <div class="fig-box">
+            <img src="file:///Users/yasinkaracam/Documents/Projects/Derin%20%C3%96%C4%9Frenme%20/output/presentation/figures/fig13_test_bars.png" alt="Test Kıyaslama Çubukları" />
+          </div>
+          
+    <div class="card">
+      <h3>İstatistiksel Yorum (192 Hasta)</h3>
+      <ul><li><strong>Hasta Tahmini:</strong> Aynı patient_id grubundaki tüm lezyon görüntülerinin Softmax olasılık ortalamasıyla hesaplanmıştır.</li><li><strong>Örneklem Boyutu:</strong> Testte 192 benzersiz hasta (333 görüntü) vardır; SCC sınıfında yalnızca 28 görüntü bulunduğundan sınıf varyansı yüksektir.</li><li><strong>Ensemble Yaklaşımı:</strong> Tamamlanan modellerin Softmax çıktıları eşit ağırlıkla birleştirilerek tekil model hatalarının dengelenmesi hedeflenmiştir.</li></ul>
+    </div>
+    
+        </div>
+      </div>
+    </div>
+    
+    <div class="slide">
+      
+    <div class="header">
+      <div class="header-left">
+        <div class="header-title"><span class="sec-tag">BÖLÜM 5</span> <span class="sep">|</span> Test Verisi Karmaşıklık Matrisleri (Confusion Matrix — 121, 169, 201)</div>
+        <div class="header-sub">Görüntü (333) ve hasta grubu (192) düzeyinde hata dağılımları ve sınıf karışma analizi</div>
+      </div>
+      <div class="page-num">14 / 17</div>
+    </div>
+    <div class="teal-bar"></div>
+    
+      <div class="content split-68-32">
+        <div class="fig-box">
+          <img src="file:///Users/yasinkaracam/Documents/Projects/Derin%20%C3%96%C4%9Frenme%20/output/presentation/figures/fig14_confusion_matrices.png" alt="Karmaşıklık Matrisleri" />
+        </div>
+        <div class="card">
+          <h3>Matris ve Hata Analizi</h3>
+          <ul class="compact-list"><li><strong>En Çok Karışan Çiftler (ACK ↔ BCC &amp; SCC ↔ BCC):</strong> DenseNet-121: ACK↔BCC 22, SCC↔BCC 22 görüntü.</li><li><strong>Kötü / İyi Huylu Ayrımı:</strong> DenseNet-121: 6/153 (%3.9) — kötü huylu (BCC+SCC) lezyonların iyi huylu (NEV/SEK) sanılma oranı çok düşüktür.</li><li><strong>Neden SCC En Zor Sınıf?:</strong> Veri setinde yalnızca 184 SCC görüntüsü vardır (testte 28) ve klinik görünümü BCC/ACK ile büyük ölçüde örtüşür.</li></ul>
+          
+        <div class="mini-conf">
+          <div class="mini-title">Güven Skoru Kalibrasyonu (DenseNet-121)</div>
+          <div class="mini-sub">Doğru ort: 0.73 | Hatalı ort: 0.58</div>
+          <table class="mini-table">
+            <thead><tr><th>Güven</th><th>N</th><th>Doğruluk</th></tr></thead>
+            <tbody><tr><td>< 0.5</td><td>57</td><td>%50,88</td></tr><tr><td>0.5–0.7</td><td>105</td><td>%68,57</td></tr><tr><td>0.7–0.9</td><td>114</td><td>%88,60</td></tr><tr><td>≥ 0.9</td><td>57</td><td>%87,72</td></tr></tbody>
+          </table>
+        </div>
+        
+        </div>
+      </div>
+    </div>
+    
+    <div class="slide">
+      
+    <div class="header">
+      <div class="header-left">
+        <div class="header-title"><span class="sec-tag">BÖLÜM 5</span> <span class="sep">|</span> Grad-CAM Görselleştirme ve Masaüstü / Mobil Prototip Entegrasyonu</div>
+        <div class="header-sub">forward_features uzamsal aktivasyon haritaları ve klinik karar destek arayüzleri</div>
+      </div>
+      <div class="page-num">15 / 17</div>
+    </div>
+    <div class="teal-bar"></div>
+    
+      <div class="content split-65-35">
+        <div class="fig-box">
+          <img src="file:///Users/yasinkaracam/Documents/Projects/Derin%20%C3%96%C4%9Frenme%20/output/presentation/figures/fig15_gradcam.png" alt="Grad-CAM Karşılaştırma" />
+        </div>
+        
+    <div class="card">
+      <h3>Grad-CAM &amp; Prototipler</h3>
+      <ul><li><strong>Grad-CAM Yorumu:</strong> Isı haritaları modellerin cerrahi kalem çizimi (ör. ortadaki ACK olgusu) yerine doğrudan lezyon merkezine ve dokusuna odaklandığını doğrular.</li><li><strong>Performans Notu:</strong> Tamamlanan modeller arasında en yüksek görüntü doğruluğu DenseNet-121 ile %75,68 (Hasta: %74,48, Macro F1: %70,20) olarak ölçülmüştür.</li><li><strong>Karar Destek Arayüzleri:</strong> PySide6 masaüstü uygulaması (app.py — hedef sınıf seçilebilir Grad-CAM + PNG rapor), FastAPI servisi (api.py) ve SwiftUI iOS uygulaması (ios/SkinScan) geliştirilmiştir.</li></ul>
+    </div>
+    
+      </div>
+    </div>
+    
+    <div class="slide">
+      
+    <div class="header">
+      <div class="header-left">
+        <div class="header-title"><span class="sec-tag">BÖLÜM 5</span> <span class="sep">|</span> Tartışma ve Sınırlılıklar</div>
+        <div class="header-sub">Veri kümesi, deney tasarımı ve uygulama düzeyindeki metodolojik kısıtlar</div>
+      </div>
+      <div class="page-num">16 / 17</div>
+    </div>
+    <div class="teal-bar"></div>
+    
+      <div class="content grid-2">
+        
+    <div class="card">
+      <h3>Veri Kümesi ve Klinik Kısıtlar</h3>
+      <ul><li><strong>MEL Sınıfının Dışlanması:</strong> Ham verideki 52 melanom (MEL) örneği istatistiksel olarak yetersiz olduğundan çıkarılmıştır; mevcut model melanomu kapsamaz.</li><li><strong>Tek Merkez ve Eksik Metadata:</strong> Çalışma tek merkezli UFES Brezilya verisiyle yürütülmüştür; dış hastane doğrulaması yoktur ve metadata %35 eksiktir.</li><li><strong>SCC Azlığı ve Kalem İşaretleri:</strong> SCC yalnızca 184 görüntüdür (testte 28); bazı görüntülerdeki cerrahi kalem çizimleri modelin lezyon dışı ipuçlarına yönelme riskini doğurur.</li></ul>
+    </div>
+    
+        
+    <div class="card">
+      <h3>Modelleme ve Dağıtım Kısıtları</h3>
+      <ul><li><strong>Tek Çalıştırma ve Rejim Farkı:</strong> Modeller tek rastgele tohumla (seed=42) eğitilmiştir; ayrıca DenseNet-121 ile 169/201 arasında Mixup/LR düzenlileştirme farkı mevcuttur.</li><li><strong>Aşırı Öğrenme Eğilimi:</strong> Uzun eğitimde Train doğruluğu ~%89&#x27;a çıkarken Validation ~%72–74 bandında sabitlenmektedir; en iyi val Macro-F1 seçimi zorunludur.</li><li><strong>Mobil Dağıtım Ortamı:</strong> iOS SwiftUI uygulaması (ios/SkinScan) cihaz içi CoreML/TorchScript yerine yerel ağdaki FastAPI (api.py) sunucusu üzerinden çıkarım yapar.</li></ul>
+    </div>
+    
+      </div>
+    </div>
+    
+    <div class="slide">
+      
+    <div class="header">
+      <div class="header-left">
+        <div class="header-title"><span class="sec-tag">BÖLÜM 5</span> <span class="sep">|</span> Sonuç ve Gelecek Çalışma</div>
+        <div class="header-sub">Genel değerlendirme, klinik kullanım uyarısı ve ileri araştırma adımları</div>
+      </div>
+      <div class="page-num">17 / 17</div>
+    </div>
+    <div class="teal-bar"></div>
+    
+      <div class="content grid-2">
+        
+    <div class="card">
+      <h3>Sonuç ve Klinik Uyarı</h3>
+      <ul><li><strong>Genel Bulgular:</strong> Hasta bazlı sızıntısız MILP bölmede tamamlanan DenseNet model(ler)iyle test doğruluğu %75,68 ve Macro ROC-AUC 0.8976 elde edilmiştir.</li><li><strong>Açıklanabilir Prototip:</strong> Grad-CAM ısı haritaları içeren PySide6 masaüstü GUI (app.py), FastAPI sunucusu (api.py) ve SwiftUI iOS istemcisi tamamlanmıştır.</li><li><strong>Klinik Sorumluluk Uyarısı:</strong> Bu sistem eğitim amaçlı klinik karar destek aracıdır, tıbbi tanı koymaz; nihai tanı ve biyopsi kararı uzman hekime aittir.</li></ul>
+    </div>
+    
+        
+    <div class="card">
+      <h3>Gelecek Çalışma Önerileri</h3>
+      <ul><li><strong>Dış Doğrulama &amp; Melanom (MEL):</strong> ISIC / HAM10000 gibi bağımsız çok merkezli veri setleriyle melanom sınıfı dahil edilerek dış genelleme testinin yapılması.</li><li><strong>Çoklu Tohum ve Çapraz Doğrulama:</strong> Eşitlenmiş hiperparametrelerle çoklu tohum (multi-seed) veya 5-katlı hasta bazlı çapraz doğrulama ile güven aralığı hesaplanması.</li><li><strong>Artefakt Temizliği &amp; Cihaz İçi Çıkarım:</strong> Cerrahi kalem işareti maskeleme, Focal Loss ile SCC başarımının artırılması ve iOS için CoreML / TorchScript Lite paketlemesi.</li></ul>
+    </div>
+    
+      </div>
+    </div>
+    
+</body>
+</html>

@@ -1,6 +1,7 @@
 import argparse
 import csv
 import math
+import random
 import sys
 import time
 from pathlib import Path
@@ -28,30 +29,35 @@ def add_train_args(parser):
     parser.add_argument('--output', type=Path, default=Path('output'))
     parser.add_argument('--resume', type=Path, default=None,
                         help='Devam edilecek best.pt checkpoint yolu.')
-    parser.add_argument('--epochs', type=positive_int, default=200)
+    parser.add_argument('--epochs', type=positive_int, default=80)
     parser.add_argument('--batch-size', type=positive_int, default=32)
     parser.add_argument('--accum-steps', type=positive_int, default=1,
                         help='Gradyan biriktirme adımı (varsayılan 1, her batch için bir güncelleme).')
     parser.add_argument('--image-size', type=positive_int, default=224, help='Kare giriş boyutu, ör. 224 veya 384.')
     parser.add_argument('--optimizer', type=str.lower, choices=LEARNING_RATES, default='adamw')
     parser.add_argument('--lr', type=float, help='Boşsa optimizer ve transfer ayarına göre seçilir.')
-    parser.add_argument('--backbone-lr-mult', type=float, default=0.2,
+    parser.add_argument('--backbone-lr-mult', type=float, default=0.1,
                         help='Transfer learning açıkken gövde (backbone) katmanları için LR çarpanı.')
-    parser.add_argument('--weight-decay', type=float, default=1e-2)
-    parser.add_argument('--drop-rate', type=float, default=0.3, help='Sınıflandırıcı öncesi dropout oranı.')
+    parser.add_argument('--weight-decay', type=float, default=5e-2)
+    parser.add_argument('--drop-rate', type=float, default=0.4, help='Sınıflandırıcı öncesi dropout oranı.')
     parser.add_argument('--drop-path-rate', type=float, default=0.2, help='Stochastic depth (drop path) oranı.')
     parser.add_argument('--label-smoothing', type=float, default=0.1, help='CrossEntropy label smoothing değeri.')
     parser.add_argument('--warmup-epochs', type=nonnegative_int, default=3, help='Linear LR warmup epoch sayısı.')
+    parser.add_argument('--freeze-backbone-epochs', type=nonnegative_int, default=2,
+                        help='Transfer learning açıkken ilk N epoch yalnızca başlık katmanı eğitilir.')
+    parser.add_argument('--mixup-alpha', type=float, default=0.2, help='Mixup Beta dağılım parametresi.')
+    parser.add_argument('--cutmix-alpha', type=float, default=1.0, help='CutMix Beta dağılım parametresi.')
+    parser.add_argument('--mixup-prob', type=float, default=0.5,
+                        help='Eğitim batchlerinde Mixup/CutMix uygulama olasılığı (0 = kapalı).')
+    parser.add_argument('--grad-clip', type=float, default=1.0,
+                        help='Gradyan norm kırpma üst sınırı (0 = kapalı).')
     parser.add_argument('--momentum', type=float, default=0.9, help='SGD ve MuSGD için.')
     parser.add_argument('--transfer-learning', action=argparse.BooleanOptionalAction, default=True)
     parser.add_argument('--augmentation', action=argparse.BooleanOptionalAction, default=True,
                         help='Eğitimde AlbumentationsX dönüşümleri (varsayılan açık).')
-    parser.add_argument('--amp', action=argparse.BooleanOptionalAction, default=True,
-                        help='CUDA ve Apple Silicon (MPS) için karma hassasiyet.')
-    parser.add_argument('--fp16', action='store_true',
-                        help='Karma hassasiyeti float16 olarak zorlar.')
+    parser.add_argument('--amp', action=argparse.BooleanOptionalAction, default=True, help='CUDA ve MPS karma hassasiyet (FP16).')
     parser.add_argument('--best-by', choices=['val_macro_f1', 'val_accuracy', 'val_loss'], default='val_macro_f1')
-    parser.add_argument('--patience', type=nonnegative_int, default=0,
+    parser.add_argument('--patience', type=nonnegative_int, default=15,
                         help='Early stopping: --best-by metriği bu kadar epoch iyileşmezse dur (0 = kapalı).')
     parser.add_argument('--class-weights', choices=['none', 'sqrt', 'balanced'], default='none',
                         help='Sınıf dengesizliği için eğitim kaybında sınıf ağırlığı.')
@@ -60,9 +66,13 @@ def add_train_args(parser):
     parser.add_argument('--device', default='auto', help='auto, cpu, cuda, cuda:0 veya mps')
 
 
-def split_param_groups(model, lr, backbone_lr):
+def classifier_param_ids(model):
     classifier = model.get_classifier() if hasattr(model, 'get_classifier') else None
-    head_ids = {id(p) for p in classifier.parameters()} if isinstance(classifier, torch.nn.Module) else set()
+    return {id(p) for p in classifier.parameters()} if isinstance(classifier, torch.nn.Module) else set()
+
+
+def split_param_groups(model, lr, backbone_lr):
+    head_ids = classifier_param_ids(model)
     head_params, backbone_params = [], []
     for p in model.parameters():
         if not p.requires_grad:
@@ -144,18 +154,53 @@ def print_yolo_report(classes, actual, predicted, val_stats, train_stats, epoch_
     )
 
 
+def mix_batch(images, labels, n_classes, *, mixup_alpha, cutmix_alpha, prob, label_smoothing):
+    off = label_smoothing / n_classes
+    on = 1.0 - label_smoothing + off
+    targets = torch.full((labels.size(0), n_classes), off, device=labels.device, dtype=torch.float32)
+    targets.scatter_(1, labels.unsqueeze(1), on)
+    if prob <= 0 or labels.size(0) < 2 or (mixup_alpha <= 0 and cutmix_alpha <= 0) or random.random() >= prob:
+        return images, targets
+
+    use_cutmix = cutmix_alpha > 0 and (mixup_alpha <= 0 or random.random() < 0.5)
+    alpha = cutmix_alpha if use_cutmix else mixup_alpha
+    lam = float(np.random.beta(alpha, alpha))
+    perm = torch.randperm(images.size(0), device=images.device)
+    if use_cutmix:
+        _, _, height, width = images.shape
+        cut_ratio = math.sqrt(max(0.0, 1.0 - lam))
+        cut_w = max(1, int(width * cut_ratio))
+        cut_h = max(1, int(height * cut_ratio))
+        cx = random.randint(0, width - 1)
+        cy = random.randint(0, height - 1)
+        x1 = max(0, cx - cut_w // 2)
+        y1 = max(0, cy - cut_h // 2)
+        x2 = min(width, cx + (cut_w + 1) // 2)
+        y2 = min(height, cy + (cut_h + 1) // 2)
+        mixed = images.clone()
+        mixed[:, :, y1:y2, x1:x2] = images[perm, :, y1:y2, x1:x2]
+        lam = 1.0 - ((x2 - x1) * (y2 - y1)) / (width * height)
+        images = mixed
+    else:
+        images = lam * images + (1.0 - lam) * images[perm]
+    targets = lam * targets + (1.0 - lam) * targets[perm]
+    return images, targets
+
+
+def soft_cross_entropy_sum(logits, targets, class_weights=None):
+    loss_matrix = -(targets * torch.nn.functional.log_softmax(logits.float(), dim=1))
+    if class_weights is not None:
+        loss_matrix = loss_matrix * class_weights
+    return loss_matrix.sum()
+
+
 def run_epoch(
-    model, loader, device, n_classes, amp, amp_dtype=torch.float16, *,
+    model, loader, device, n_classes, amp, *,
     optimizer=None, scaler=None, accum_steps=1, class_weights=None, label_smoothing=0.0,
-    progress_prefix='',
+    mixup_alpha=0.0, cutmix_alpha=0.0, mixup_prob=0.0, grad_clip=0.0, progress_prefix='',
 ):
     training = optimizer is not None
     model.train(training)
-    criterion = torch.nn.CrossEntropyLoss(
-        weight=class_weights if training else None,
-        label_smoothing=label_smoothing if training else 0.0,
-        reduction='sum',
-    )
     plain = torch.nn.CrossEntropyLoss(reduction='sum')
     true_batches, predicted_batches = [], []
     loss_sum = torch.zeros((), device=device)
@@ -169,12 +214,21 @@ def run_epoch(
     with torch.set_grad_enabled(training):
         for step, (images, labels, _) in enumerate(loader, start=1):
             size = labels.numel()
-            true_batches.append(labels)
             images = images.to(device, non_blocking=True)
             labels = labels.to(device, non_blocking=True)
-            with torch.amp.autocast(device_type=device.type, dtype=amp_dtype, enabled=amp):
+            if training:
+                images, targets = mix_batch(
+                    images, labels, n_classes,
+                    mixup_alpha=mixup_alpha, cutmix_alpha=cutmix_alpha,
+                    prob=mixup_prob, label_smoothing=label_smoothing,
+                )
+                true_batches.append(targets.argmax(dim=1).cpu())
+            else:
+                targets = None
+                true_batches.append(labels.cpu())
+            with torch.amp.autocast(device.type, dtype=torch.float16, enabled=amp):
                 logits = model(images)
-                loss = criterion(logits, labels)
+                loss = soft_cross_entropy_sum(logits, targets, class_weights) if training else plain(logits.float(), labels)
             if training:
                 scaler.scale(loss).backward()
                 window_samples += size
@@ -183,11 +237,15 @@ def run_epoch(
                     for param in model.parameters():
                         if param.grad is not None:
                             param.grad.div_(window_samples)
+                    if grad_clip > 0:
+                        torch.nn.utils.clip_grad_norm_(model.parameters(), grad_clip)
                     scaler.step(optimizer)
                     scaler.update()
                     optimizer.zero_grad(set_to_none=True)
                     window_samples = 0
-            batch_plain_loss = plain(logits.detach().float(), labels)
+                batch_plain_loss = soft_cross_entropy_sum(logits.detach(), targets)
+            else:
+                batch_plain_loss = loss.detach()
             loss_sum += batch_plain_loss
             predicted_batches.append(logits.detach().argmax(dim=1).cpu())
 
@@ -228,11 +286,13 @@ def train(args, name):
         raise ValueError('Label smoothing [0, 1) aralığında olmalı.')
     if args.backbone_lr_mult <= 0:
         raise ValueError('Backbone LR çarpanı pozitif olmalı.')
+    if not 0 <= args.mixup_prob <= 1 or args.mixup_alpha < 0 or args.cutmix_alpha < 0 or args.grad_clip < 0:
+        raise ValueError('Mixup/CutMix ve gradyan kırpma parametreleri geçerli aralıkta olmalı.')
 
     seed_everything(args.seed)
     device = device_for(args.device)
-    amp = (args.amp or getattr(args, 'fp16', False)) and device.type in ('cuda', 'mps')
-    amp_dtype = torch.float16
+    amp = args.amp and device.type in ('cuda', 'mps')
+    use_scaler = amp and device.type == 'cuda'
     classes = read_classes(args.data / 'train')
     if len(classes) < 2:
         raise ValueError('Eğitim için en az iki sınıf gerekli.')
@@ -257,12 +317,23 @@ def train(args, name):
         model.load_state_dict(resumed_checkpoint['state_dict'])
 
     preprocess = preprocessing_config(model, args.image_size)
-    augmentation = AlbumentationsAugmentation(args.seed) if args.augmentation else None
+    augmentation = AlbumentationsAugmentation(args.seed, image_size=args.image_size) if args.augmentation else None
     training = ScanDataset(args.data / 'train', classes, make_transform(preprocess, augmentation))
     validation = ScanDataset(args.data / 'validation', classes, make_transform(preprocess))
     training_loader = make_loader(training, args.batch_size, args.num_workers, device, shuffle=True, seed=args.seed)
     validation_loader = make_loader(validation, args.batch_size, args.num_workers, device)
     optimizer = make_optimizer(model, args, lr)
+    head_ids = classifier_param_ids(model)
+    backbone_params = [p for p in model.parameters() if p.requires_grad and id(p) not in head_ids]
+    freeze_epochs = (
+        min(args.freeze_backbone_epochs, max(0, args.epochs - 1))
+        if (resumed_checkpoint is None and args.transfer_learning and head_ids)
+        else 0
+    )
+    if freeze_epochs > 0:
+        for param in backbone_params:
+            param.requires_grad_(False)
+    mixup_prob = args.mixup_prob if args.augmentation else 0.0
 
     class_weights = None
     if args.class_weights != 'none':
@@ -288,24 +359,20 @@ def train(args, name):
     else:
         scheduler = torch.optim.lr_scheduler.CosineAnnealingLR(optimizer, T_max=max(1, remaining_epochs), eta_min=lr * 0.01)
 
-    # GradScaler yalnızca CUDA için aktiftir; MPS'te pass-through olarak güvenle çalışır
-    scaler = torch.amp.GradScaler('cuda', enabled=(amp and device.type == 'cuda'))
+    scaler = torch.amp.GradScaler('cuda', enabled=use_scaler)
 
     run_dir = args.output / 'train' / f'{model_key(name)}_{timestamp()}'
     run_dir.mkdir(parents=True)
     settings = vars(args).copy()
     settings = {key: str(value) if isinstance(value, Path) else value for key, value in settings.items()}
-    settings.update(
-        lr=lr, device=str(device), amp=amp, fp16=amp,
-        torch_version=str(torch.__version__), timm_version=timm.__version__,
-    )
+    settings.update(lr=lr, device=str(device), amp=amp, torch_version=str(torch.__version__), timm_version=timm.__version__)
     if augmentation is not None:
         settings.update(augmentation_backend='AlbumentationsX', augmentation_version=augmentation.version)
 
     n_params = sum(p.numel() for p in model.parameters())
     settings.update(n_params=n_params)
     print(
-        f'Training {name} | torch-{torch.__version__} {device.type.upper()} (AMP/FP16={"ON" if amp else "OFF"}) | '
+        f'Training {name} | torch-{torch.__version__} {device.type.upper()} (AMP/FP16={amp}) | '
         f'{n_params:,} parameters | train={len(training)} val={len(validation)} | '
         f'epochs {start_epoch}..{total_epochs} -> {run_dir}',
         flush=True,
@@ -326,17 +393,23 @@ def train(args, name):
         writer = csv.DictWriter(file, fieldnames=HISTORY_COLUMNS)
         writer.writeheader()
         for epoch in range(start_epoch, total_epochs + 1):
+            if freeze_epochs > 0 and epoch == start_epoch + freeze_epochs:
+                for param in backbone_params:
+                    param.requires_grad_(True)
+                print(f'Backbone katmanları çözüldü (epoch {epoch}).', flush=True)
             epoch_start = time.perf_counter()
             current_lr = optimizer.param_groups[-1]['lr']
 
             train_stats = run_epoch(
-                model, training_loader, device, len(classes), amp, amp_dtype,
+                model, training_loader, device, len(classes), amp,
                 optimizer=optimizer, scaler=scaler, accum_steps=args.accum_steps,
                 class_weights=class_weights, label_smoothing=args.label_smoothing,
+                mixup_alpha=args.mixup_alpha, cutmix_alpha=args.cutmix_alpha,
+                mixup_prob=mixup_prob, grad_clip=args.grad_clip,
                 progress_prefix=f'Epoch {epoch}/{total_epochs} [train]',
             )
             val_stats = run_epoch(
-                model, validation_loader, device, len(classes), amp, amp_dtype,
+                model, validation_loader, device, len(classes), amp,
                 progress_prefix=f'Epoch {epoch}/{total_epochs} [val]  ',
             )
             epoch_seconds = time.perf_counter() - epoch_start

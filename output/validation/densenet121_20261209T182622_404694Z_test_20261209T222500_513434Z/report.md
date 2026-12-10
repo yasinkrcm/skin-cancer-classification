@@ -190,57 +190,5 @@ Grad-CAM, modelin tahmin ettiği sınıf için görüntünün hangi bölgelerine
 
 *(Grad-CAM görselleri uygulamadan eklenecek: [ ] doğru tahmin, [ ] hatalı tahmin, [ ] kalem işaretli görüntü kontrolü.)*
 
----
 
-## 8. Diğer modeller (karşılaştırma için ara durum)
-
-Aşağıdaki değerler validation macro-F1'dir. Test sonuçları tüm modeller tamamlandığında `compare_models.py` ile eklenecektir.
-
-| Model | En iyi val macro-F1 | Not |
-|---|---:|---|
-| resnet18 | 0.632 (epoch 7) | Epoch 17'de early stopping; train acc %98, belirgin overfitting |
-| resnet50 (ilk koşu) | 0.668 (epoch 14) | Epoch 24'te early stopping; overfitting |
-| resnet50 (warmup'lı koşu) | 0.636 (epoch 19'da, devam ediyor) | Daha az overfitting, öğrenme sürüyor |
-| convnext_tiny (ilk koşu) | 0.109 | Öğrenmedi; LR 3e-4 ön eğitimli ConvNeXt için fazla yüksek. Düşük LR (5e-5) ile yeniden eğitilecek |
-| **densenet121** | **0.690 (epoch 59)** | **Test macro-F1 0.702** |
-
-| Model | Test accuracy | Test macro-F1 | Parametre | Süre |
-|---|---|---|---|---|
-| resnet18 | [ ] | [ ] | 11.2 M | [ ] |
-| resnet50 | [ ] | [ ] | 23.5 M | [ ] |
-| convnext_tiny | [ ] | [ ] | [ ] | [ ] |
-| densenet121 | 0.757 | 0.702 | [ ] | [ ] |
-
-Model farkları (val macro-F1'de yaklaşık 0.02–0.05) küçük sınıflardaki az validation örneği nedeniyle (27–36 görüntü) istatistiksel olarak anlamlı olmayabilir; karşılaştırma test sonuçlarıyla birlikte, bu belirsizlik belirtilerek yorumlanmalıdır.
-
----
-
-## 9. Sınırlılıklar
-
-1. **Küçük veri:** Eğitimde 1552 görüntü var; SCC için yalnızca 129 eğitim görüntüsü bulunuyor.
-2. **Küçük val/test:** SCC için 27/28 görüntü; metrikler birkaç görüntüyle belirgin değişir.
-3. **MEL dışlandı:** Melanom, klinik olarak en önemli sınıflardan biridir ancak 52 görüntüyle güvenilir eğitim/değerlendirme yapılamadı.
-4. **Tek veri kaynağı:** Sonuçlar tek merkezli, telefonla çekilmiş görüntülerle sınırlıdır; farklı cihaz/ışık koşullarında performans düşebilir.
-5. **Kalem işaretleri ve kısayol öğrenme riski:** Lezyon çevresindeki işaretler sınıfla ilişkili olabilir.
-6. **Hasta bazlı bölme tek seferlik:** Tek bir bölmeyle sonuç raporlandı, çapraz doğrulama yapılmadı.
-7. **Tıbbi kullanım değildir.**
-
----
-
-## 10. Sonuç
-
-5 sınıflı cilt lezyonu sınıflandırmasında DenseNet121, hasta bazlı sızıntısız bölmede test kümesinde **%75.7 accuracy** ve **0.702 macro-F1** elde etti. BCC, ACK, NEV ve SEK makul biçimde ayrıştırılırken SCC, az örnek ve BCC/ACK ile görsel benzerlik nedeniyle zorlu sınıf olarak kaldı. Kötü huylu lezyonların iyi huylu sanılma oranı düşüktür (~%4). Sonraki adımlar: tüm modellerin test karşılaştırması, Grad-CAM örnekleri ve SCC için iyileştirme denemeleri (sınıf ağırlığı, güçlü augmentation, daha yüksek çözünürlük).
-
----
-
-### Ek: Tekrarlanabilirlik
-
-```bash
-python split.py --source skin-cancer --output Dataset --exclude-classes MEL --seed 42
-python analyze_data.py --dataset Dataset
-python train_all.py --data Dataset --epochs 50 --patience 10 --batch-size 32 --image-size 224 \
-  --optimizer adamw --transfer-learning --augmentation --class-weights sqrt --seed 42 --device auto
-python compare_models.py --data Dataset --device auto
-python validate.py --checkpoint <best.pt> --split test
-```
 ![Karışıklık matrisi](confusion_matrix.png)

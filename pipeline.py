@@ -119,6 +119,8 @@ class AlbumentationsAugmentation:
         try:
             import albumentations as A
             import cv2
+            cv2.setNumThreads(0)
+            cv2.ocl.setUseOpenCL(False)
         except ImportError as error:
             raise RuntimeError('AlbumentationsX kurulumu için python -m pip install -r requirements.txt çalıştırın.') from error
 

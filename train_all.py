@@ -9,7 +9,7 @@ import torch
 from pipeline import MODEL_NAMES, model_key
 from train import add_train_args, train
 
-DEFAULT_TRIO = ['densenet121', 'resnet50', 'convnext_tiny']
+DEFAULT_TRIO = ['densenet169', 'densenet201']
 
 
 def clear_memory():
@@ -39,7 +39,7 @@ def main():
         '--models',
         nargs='+',
         default=DEFAULT_TRIO,
-        help='Varsayılan: densenet121 resnet50 convnext_tiny.',
+        help='Varsayılan: densenet169 densenet201.',
     )
     parser.add_argument(
         '--auto-resume',
@@ -56,8 +56,8 @@ def main():
     args = parser.parse_args()
     failures = []
 
-    amp_aktif = getattr(args, 'amp', False) or getattr(args, 'fp16', False)
-    print(f'Eğitim ayarları -> AMP/FP16: {"Açık" if amp_aktif else "Kapalı"} | Batch Size: {args.batch_size}', flush=True)
+    amp_aktif = getattr(args, 'amp', False)
+    print(f'Eğitim ayarları -> AMP/FP16: {"Açık" if amp_aktif else "Kapalı"} | Batch Size: {args.batch_size} | Workers: {args.num_workers}', flush=True)
 
     for model in dict.fromkeys(args.models):
         run_args = copy.copy(args)

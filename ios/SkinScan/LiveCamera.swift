@@ -29,9 +29,18 @@ final class LiveCameraController: UIViewController, AVCaptureVideoDataOutputSamp
     private let session = AVCaptureSession()
     private let videoQueue = DispatchQueue(label: "skinscan.camera.frames", qos: .userInteractive)
     private let ciContext = CIContext(options: [.cacheIntermediates: false])
-    private var lastMask: CIImage?
+    private var lastMasks: [(mask: CIImage, color: CIColor)] = []
     private var frameCounter = 0
     private var lastSent = Date.distantPast
+
+    private let palette: [CIColor] = [
+        CIColor(red: 230 / 255, green: 126 / 255, blue: 34 / 255),   // turuncu
+        CIColor(red: 52 / 255, green: 152 / 255, blue: 219 / 255),   // mavi
+        CIColor(red: 26 / 255, green: 188 / 255, blue: 156 / 255),   // teal
+        CIColor(red: 155 / 255, green: 89 / 255, blue: 182 / 255),   // mor
+        CIColor(red: 241 / 255, green: 196 / 255, blue: 15 / 255),   // sarı
+        CIColor(red: 231 / 255, green: 76 / 255, blue: 120 / 255),   // pembe
+    ]
 
     private let imageView: UIImageView = {
         let view = UIImageView()
@@ -100,47 +109,33 @@ final class LiveCameraController: UIViewController, AVCaptureVideoDataOutputSamp
         guard let pixelBuffer = CMSampleBufferGetImageBuffer(sampleBuffer) else { return }
         let input = CIImage(cvPixelBuffer: pixelBuffer)
 
-        // Maske her ~8 karede bir güncellenir; aradaki karelerde son maskenin kullanımı
-        // akıcı bir segmentasyon görünümü sağlar.
+        // Isı kontrolü: maske hesabı her ~12 karede bir (throttle edilmiş).
         frameCounter += 1
-        if frameCounter % 8 == 0 {
-            lastMask = computeForegroundMask(pixelBuffer: pixelBuffer)
+        if frameCounter % 12 == 0 {
+            lastMasks = computeInstanceMasks(pixelBuffer: pixelBuffer)
         }
 
-        let dimmed = input.applyingFilter("CIColorControls", parameters: [
-            kCIInputBrightnessKey: -0.5,
-            kCIInputSaturationKey: 0.3,
-        ])
-        let whiteMask = CIImage(color: CIColor.white).cropped(to: input.extent)
-        let blackMask = CIImage(color: CIColor.black).cropped(to: input.extent)
-        let mask = lastMask ?? whiteMask
-
-        // 1) Ön plan aydınlık, arka plan koyu:
-        var painted = input.applyingFilter("CIBlendWithMask", parameters: [
-            kCIInputBackgroundImageKey: dimmed,
-            kCIInputImageKey: input,
-            kCIInputMaskImageKey: mask,
-        ])
-
-        // 2) Maske bölgesini teal ile boya (Grad-CAM değil, segmentasyon dolgusu):
-        let tint = CIImage(color: CIColor(red: 13 / 255, green: 148 / 255, blue: 136 / 255))
-            .cropped(to: input.extent)
-        let maskedTint = tint.applyingFilter("CIBlendWithMask", parameters: [
-            kCIInputBackgroundImageKey: blackMask,
-            kCIInputImageKey: tint,
-            kCIInputMaskImageKey: mask,
-        ])
-        let faded = maskedTint.applyingFilter("CIColorMatrix", parameters: [
-            "inputAVector": CIVector(x: 0, y: 0, z: 0, w: 0.42),
-        ])
-        painted = painted.applyingFilter("CISourceOverCompositing", parameters: [
-            kCIInputImageKey: faded,
-            kCIInputBackgroundImageKey: painted,
-        ])
+        // Detectron tarzı: arka plan normal, her instance kendi rengiyle boyalı.
+        var painted = input
+        for (index, layer) in lastMasks.enumerated() {
+            let tint = CIImage(color: layer.color).cropped(to: input.extent)
+            let maskedTint = tint.applyingFilter("CIBlendWithMask", parameters: [
+                kCIInputBackgroundImageKey: CIImage(color: CIColor.black).cropped(to: input.extent),
+                kCIInputImageKey: tint,
+                kCIInputMaskImageKey: layer.mask,
+            ])
+            let faded = maskedTint.applyingFilter("CIColorMatrix", parameters: [
+                "inputAVector": CIVector(x: 0, y: 0, z: 0, w: 0.55),
+            ])
+            painted = painted.applyingFilter("CISourceOverCompositing", parameters: [
+                kCIInputImageKey: faded,
+                kCIInputBackgroundImageKey: painted,
+            ])
+        }
         guard let display = ciContext.createCGImage(painted, from: input.extent) else { return }
         let displayImage = UIImage(cgImage: display)
 
-        // Sunucu tahmini: orijinal (karartılmamış) kare, throttle'lı gider.
+        // Sunucu tahmini: orijinal kare, throttle'lı gider.
         var predictionFrame: UIImage?
         if Date().timeIntervalSince(lastSent) >= frameInterval {
             lastSent = Date()
@@ -157,16 +152,21 @@ final class LiveCameraController: UIViewController, AVCaptureVideoDataOutputSamp
         }
     }
 
-    private func computeForegroundMask(pixelBuffer: CVPixelBuffer) -> CIImage? {
+    private func computeInstanceMasks(pixelBuffer: CVPixelBuffer) -> [(mask: CIImage, color: CIColor)] {
         let request = VNGenerateForegroundInstanceMaskRequest()
         let handler = VNImageRequestHandler(cvPixelBuffer: pixelBuffer, orientation: .up, options: [:])
         do {
             try handler.perform([request])
-            guard let observation = request.results?.first else { return nil }
-            let maskBuffer = try observation.generateScaledMaskForImage(forInstances: observation.allInstances, from: handler)
-            return CIImage(cvPixelBuffer: maskBuffer)
+            guard let observation = request.results?.first, !observation.allInstances.isEmpty else { return [] }
+            var layers: [(mask: CIImage, color: CIColor)] = []
+            for (index, instance) in observation.allInstances.enumerated() {
+                if let buffer = try? observation.generateScaledMaskForImage(forInstances: IndexSet([instance]), from: handler) {
+                    layers.append((CIImage(cvPixelBuffer: buffer), palette[index % palette.count]))
+                }
+            }
+            return layers
         } catch {
-            return nil
+            return []
         }
     }
 

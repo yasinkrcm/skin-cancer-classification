@@ -124,7 +124,7 @@ struct ContentView: View {
 
     private var liveSheet: some View {
         ZStack(alignment: .bottom) {
-            LiveCameraView(frameInterval: 0.8) { frame in
+            LiveCameraView(frameInterval: 1.5) { frame in
                 runLive(frame)
             }
             .background(Color.black)

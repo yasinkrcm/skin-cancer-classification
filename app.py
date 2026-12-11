@@ -10,7 +10,7 @@ from PySide6.QtCore import Qt, QThread, QTimer
 from PySide6.QtGui import QFont, QImage, QPixmap, QShortcut
 from PySide6.QtWidgets import (
     QApplication, QComboBox, QFileDialog, QFrame, QHBoxLayout, QLabel, QMainWindow,
-    QMessageBox, QProgressBar, QPushButton, QSizePolicy, QVBoxLayout, QWidget,
+    QMessageBox, QProgressBar, QPushButton, QScrollArea, QSizePolicy, QVBoxLayout, QWidget,
 )
 
 from class_info import DISCLAIMER, display_name, risk_label
@@ -21,6 +21,12 @@ from pipeline import device_for
 ROOT = Path(__file__).resolve().parent
 DEFAULT_CHECKPOINT = ROOT / 'weights' / 'best.pt'
 APP_NAME = 'Cilt Lezyonu Analizi'
+
+MODEL_CHECKPOINTS = {
+    'densenet121': ('DenseNet 121', ROOT / 'weights' / 'densenet121.pt'),
+    'densenet169': ('DenseNet 169', ROOT / 'weights' / 'densenet169.pt'),
+    'densenet201': ('DenseNet 201', ROOT / 'weights' / 'densenet201.pt'),
+}
 
 
 def label(text='', role=''):
@@ -133,8 +139,8 @@ class MainWindow(QMainWindow):
         self.on_result = None
         self.checkpoint_path = self.image_path = None
         self.setWindowTitle(APP_NAME)
-        self.resize(1220, 720)
-        self.setMinimumSize(1040, 635)
+        self.resize(1220, 790)
+        self.setMinimumSize(1050, 660)
         self.build_ui()
         self.sync_controls()
 
@@ -143,7 +149,7 @@ class MainWindow(QMainWindow):
         central.setObjectName('workspace')
         self.setCentralWidget(central)
         layout = QVBoxLayout(central)
-        layout.setContentsMargins(24, 20, 24, 19)
+        layout.setContentsMargins(24, 20, 24, 16)
         layout.setSpacing(14)
         header = QHBoxLayout()
         title = QVBoxLayout()
@@ -155,27 +161,59 @@ class MainWindow(QMainWindow):
         layout.addLayout(header)
 
         body = QHBoxLayout()
-        body.setSpacing(15)
+        body.setSpacing(16)
         sidebar = QVBoxLayout()
-        sidebar.setSpacing(13)
-        inputs, files = card()
-        inputs.setFixedWidth(273)
-        files.addWidget(label('Model ve görüntü', 'section'))
-        self.checkpoint_button = button('Model ağırlığı seç')
-        self.checkpoint_button.clicked.connect(self.choose_checkpoint)
-        files.addWidget(self.checkpoint_button)
-        self.checkpoint_text = label('Ağırlık seçilmedi', 'muted')
+        sidebar.setSpacing(14)
+
+        model_card, model_layout = card()
+        model_card.setFixedWidth(282)
+        model_layout.addWidget(label('1 · Model', 'section'))
+        self.model_buttons = {}
+        for key, (display, _) in MODEL_CHECKPOINTS.items():
+            model_button = button(display)
+            model_button.clicked.connect(lambda _, k=key: self.select_model(k))
+            self.model_buttons[key] = model_button
+            model_layout.addWidget(model_button)
+        self.checkpoint_text = label('Analiz için bir model seçin', 'muted')
         self.checkpoint_text.setWordWrap(True)
-        files.addWidget(self.checkpoint_text)
+        model_layout.addWidget(self.checkpoint_text)
+        sidebar.addWidget(model_card)
+
+        image_card, image_layout = card()
+        image_card.setFixedWidth(282)
+        image_layout.addWidget(label('2 · Görüntü', 'section'))
         self.image_button = button('Görüntü yükle')
         self.image_button.clicked.connect(self.choose_image)
-        files.addWidget(self.image_button)
+        image_layout.addWidget(self.image_button)
         self.image_text = label('Görüntü seçilmedi', 'muted')
         self.image_text.setWordWrap(True)
-        files.addWidget(self.image_text)
-        sidebar.addWidget(inputs)
+        image_layout.addWidget(self.image_text)
+        sidebar.addWidget(image_card)
+
+        action_card, action_layout = card()
+        action_card.setFixedWidth(282)
+        action_layout.addWidget(label('3 · Analiz', 'section'))
+        self.predict_button = button('Tahmin yap', 'primary')
+        self.predict_button.clicked.connect(lambda: self.run_analysis(False))
+        action_layout.addWidget(self.predict_button)
+        self.cam_button = button('Grad-CAM oluştur')
+        self.cam_button.clicked.connect(lambda: self.run_analysis(True))
+        action_layout.addWidget(self.cam_button)
+        target_row = QHBoxLayout()
+        target_row.addWidget(label('Hedef', 'muted'))
+        self.target = QComboBox()
+        self.target.addItem('Tahmin edilen sınıf', None)
+        self.target.currentIndexChanged.connect(self.clear_cam)
+        self.target.setMinimumWidth(160)
+        target_row.addWidget(self.target, 1)
+        action_layout.addLayout(target_row)
+        self.export_button = button('PNG raporu kaydet')
+        self.export_button.clicked.connect(self.export_result)
+        action_layout.addWidget(self.export_button)
+        sidebar.addWidget(action_card)
+
         score_card, scores_layout = card()
-        score_card.setFixedWidth(273)
+        score_card.setFixedWidth(282)
         scores_layout.addWidget(label('Tahmin', 'section'))
         self.top_prediction = label('Henüz tahmin yapılmadı', 'result')
         self.top_prediction.setWordWrap(True)
@@ -186,46 +224,37 @@ class MainWindow(QMainWindow):
         scores_layout.addLayout(self.score_rows)
         scores_layout.addStretch(1)
         sidebar.addWidget(score_card, 1)
-        body.addLayout(sidebar)
+
+        sidebar_area = QWidget()
+        sidebar_area.setLayout(sidebar)
+        sidebar_area.setObjectName('sidebarArea')
+        sidebar_scroll = QScrollArea()
+        sidebar_scroll.setWidget(sidebar_area)
+        sidebar_scroll.setWidgetResizable(True)
+        sidebar_scroll.setFrameShape(QFrame.Shape.NoFrame)
+        sidebar_scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        body.addWidget(sidebar_scroll)
 
         viewer, viewer_layout = card()
-        viewer_layout.addWidget(label('Görüntü inceleme', 'section'))
-        gallery = QHBoxLayout()
-        gallery.setSpacing(12)
-        self.original_view = ImageView('Bir cilt lezyonu görüntüsü yükleyin')
-        self.heat_view = ImageView('Grad-CAM oluşturun')
-        self.overlay_view = ImageView('Bindirme burada görünür')
-        for caption, image_view in [('Orijinal', self.original_view), ('Isı haritası', self.heat_view),
-                                    ('Bindirme', self.overlay_view)]:
-            column = QVBoxLayout()
-            column.setSpacing(7)
-            column.addWidget(label(caption, 'caption'))
-            column.addWidget(image_view, 1)
-            gallery.addLayout(column, 1)
-        viewer_layout.addLayout(gallery, 1)
-        action = QHBoxLayout()
-        self.predict_button = button('Tahmin yap', 'primary')
-        self.predict_button.clicked.connect(lambda: self.run_analysis(False))
-        self.cam_button = button('Grad-CAM oluştur')
-        self.cam_button.clicked.connect(lambda: self.run_analysis(True))
-        self.target = QComboBox()
-        self.target.addItem('Tahmin edilen sınıf', None)
-        self.target.currentIndexChanged.connect(self.clear_cam)
-        self.target.setMinimumWidth(175)
-        self.export_button = button('PNG kaydet')
-        self.export_button.clicked.connect(self.export_result)
-        for widget in (self.predict_button, self.cam_button):
-            action.addWidget(widget)
-        action.addStretch(1)
-        action.addWidget(label('Hedef', 'muted'))
-        action.addWidget(self.target)
-        action.addWidget(self.export_button)
-        viewer_layout.addLayout(action)
+        tabs = QHBoxLayout()
+        tabs.setSpacing(8)
+        self.view_mode = 'original'
+        self.view_tabs = {}
+        for key, caption in [('original', 'Orijinal'), ('heat', 'Isı haritası'), ('overlay', 'Bindirme')]:
+            tab = button(caption, 'tab')
+            tab.setCheckable(True)
+            tab.clicked.connect(lambda _, k=key: self.select_view(k))
+            self.view_tabs[key] = tab
+            tabs.addWidget(tab)
+        tabs.addStretch(1)
+        viewer_layout.addLayout(tabs)
+        self.stage = ImageView('Bir cilt lezyonu görüntüsü yükleyin')
+        viewer_layout.addWidget(self.stage, 1)
         body.addWidget(viewer, 1)
         layout.addLayout(body, 1)
 
         bottom = QHBoxLayout()
-        self.status = label('Başlamak için bir model ağırlığı ve görüntü seçin.', 'status')
+        self.status = label('Başlamak için bir model ve görüntü seçin.', 'status')
         bottom.addWidget(self.status, 1)
         bottom.addWidget(label(DISCLAIMER, 'muted'))
         layout.addLayout(bottom)
@@ -234,7 +263,8 @@ class MainWindow(QMainWindow):
     def sync_controls(self):
         idle = self.task is None
         ready = idle and self.model is not None and self.image is not None
-        self.checkpoint_button.setEnabled(idle)
+        for model_button in self.model_buttons.values():
+            model_button.setEnabled(idle)
         self.image_button.setEnabled(idle)
         self.predict_button.setEnabled(ready)
         self.cam_button.setEnabled(ready)
@@ -266,12 +296,15 @@ class MainWindow(QMainWindow):
             task.deleteLater()
             self.sync_controls()
 
-    def choose_checkpoint(self):
-        start = self.checkpoint_path.parent if self.checkpoint_path else ROOT
-        name, _ = QFileDialog.getOpenFileName(self, 'Eğitimden çıkan best.pt dosyasını seçin', str(start),
-                                              'PyTorch ağırlığı (*.pt *.pth)')
-        if name:
-            self.open_checkpoint(Path(name))
+    def select_model(self, key):
+        if self.task is not None:
+            return
+        display, path = MODEL_CHECKPOINTS[key]
+        if not path.is_file():
+            QMessageBox.warning(self, APP_NAME, f'Ağırlık dosyası bulunamadı:\n{path}')
+            return
+        self.begin(lambda: load_checkpoint(path, self.device),
+                   lambda payload: self.accept_checkpoint(path, payload), f'{display} yükleniyor…')
 
     def open_checkpoint(self, path):
         self.begin(lambda: load_checkpoint(path, self.device),
@@ -281,8 +314,14 @@ class MainWindow(QMainWindow):
         self.model, self.model_name, self.classes, self.preprocess, self.transform = payload
         self.checkpoint_path = path
         size = self.preprocess['image_size']
-        self.checkpoint_text.setText(f'{self.model_name}  ·  {size} × {size}\n{path.name}')
+        display = MODEL_CHECKPOINTS.get(self.model_name, (self.model_name, None))[0]
+        self.checkpoint_text.setText(f'{display}  ·  {size} × {size}\n{path.name}')
         self.checkpoint_text.setToolTip(str(path))
+        for key, model_button in self.model_buttons.items():
+            active = key == self.model_name
+            model_button.setObjectName('primary' if active else '')
+            model_button.style().unpolish(model_button)
+            model_button.style().polish(model_button)
         self.target.clear()
         self.target.addItem('Tahmin edilen sınıf', None)
         for i, name in enumerate(self.classes):
@@ -306,14 +345,35 @@ class MainWindow(QMainWindow):
         self.image_path, self.image = path, image
         self.image_text.setText(f'{path.name}\n{image.width} × {image.height} px')
         self.image_text.setToolTip(str(path))
-        self.original_view.show_image(image)
+        self.view_mode = 'original'
         self.clear_results()
         self.status.setText('Görüntü yüklendi.')
 
     def clear_cam(self, *_):
         self.heat = self.overlay = self.cam_target = None
-        self.heat_view.show_image(None)
-        self.overlay_view.show_image(None)
+        if self.view_mode in ('heat', 'overlay'):
+            self.view_mode = 'original'
+        self.sync_view()
+
+    def select_view(self, key):
+        if key == 'heat' and self.heat is None:
+            return
+        if key == 'overlay' and self.overlay is None:
+            return
+        self.view_mode = key
+        self.sync_view()
+
+    def sync_view(self):
+        for key, tab in self.view_tabs.items():
+            tab.setChecked(key == self.view_mode)
+            tab.setEnabled(key == 'original' or (key == 'heat' and self.heat is not None)
+                           or (key == 'overlay' and self.overlay is not None))
+        if self.view_mode == 'heat' and self.heat is not None:
+            self.stage.show_image(self.heat)
+        elif self.view_mode == 'overlay' and self.overlay is not None:
+            self.stage.show_image(self.overlay)
+        else:
+            self.stage.show_image(self.image)
 
     def clear_results(self):
         self.clear_cam()
@@ -355,8 +415,8 @@ class MainWindow(QMainWindow):
         best = int(np.argmax(self.scores))
         self.top_prediction.setText(f'{display_name(self.classes[best])}\n%{100 * self.scores[best]:.1f} · {risk_label(self.classes[best])}')
         self.replace_scores()
-        self.heat_view.show_image(self.heat)
-        self.overlay_view.show_image(self.overlay)
+        self.view_mode = 'overlay' if self.heat is not None else 'original'
+        self.sync_view()
         self.status.setText(f'Grad-CAM hedefi: {self.classes[self.cam_target]}' if self.heat is not None else 'Tahmin hazır.')
 
     def export_result(self):

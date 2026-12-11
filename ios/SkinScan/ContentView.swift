@@ -2,8 +2,9 @@ import SwiftUI
 import PhotosUI
 
 struct ContentView: View {
-    @AppStorage("serverURL") private var serverURL = "http://192.168.1.10:8000"
+    @AppStorage("serverURL") private var serverURL = "http://172.20.10.2:8000"
     @AppStorage("apiKey") private var apiKey = ""
+    @AppStorage("model") private var model = "densenet121"
     @State private var pickerItem: PhotosPickerItem?
     @State private var image: UIImage?
     @State private var result: AnalysisResponse?
@@ -12,14 +13,26 @@ struct ContentView: View {
     @State private var loading = false
     @State private var error: String?
     @State private var showCamera = false
+    @State private var showLive = false
     @State private var showSettings = false
 
     private var client: APIClient { APIClient(baseURL: serverURL, apiKey: apiKey) }
+
+    private static let modelOptions: [(code: String, label: String)] = [
+        ("densenet121", "DenseNet 121"),
+        ("densenet169", "DenseNet 169"),
+        ("densenet201", "DenseNet 201"),
+    ]
 
     var body: some View {
         NavigationStack {
             ScrollView {
                 VStack(spacing: 16) {
+                    Picker("Model", selection: $model) {
+                        ForEach(Self.modelOptions, id: \.code) { Text($0.label).tag($0.code) }
+                    }
+                    .pickerStyle(.segmented)
+                    .onChange(of: model) { _, _ in result = nil; target = "" }
                     preview
                     HStack {
                         PhotosPicker(selection: $pickerItem, matching: .images) { Label("Galeri", systemImage: "photo") }
@@ -36,6 +49,16 @@ struct ContentView: View {
                         }
                         .disabled(loading)
                     }
+                    if UIImagePickerController.isSourceTypeAvailable(.camera) {
+                        Button {
+                            result = nil; target = ""
+                            showLive = true
+                        } label: {
+                            Label("Canlı analiz", systemImage: "video.fill")
+                        }
+                        .buttonStyle(.bordered)
+                        .tint(.mint)
+                    }
                     if loading { ProgressView("Analiz ediliyor…") }
                     if let error { Text(error).foregroundStyle(.red).font(.footnote) }
                     if let r = result { resultCard(r) }
@@ -46,6 +69,10 @@ struct ContentView: View {
             .toolbar { Button { showSettings = true } label: { Image(systemName: "gearshape") } }
             .sheet(isPresented: $showSettings) { settings }
             .sheet(isPresented: $showCamera) { CameraPicker { image = $0; result = nil } }
+            .fullScreenCover(isPresented: $showLive) {
+                liveSheet
+                    .ignoresSafeArea()
+            }
             .onChange(of: pickerItem) { _, item in
                 Task {
                     if let data = try? await item?.loadTransferable(type: Data.self), let ui = UIImage(data: data) {
@@ -53,6 +80,8 @@ struct ContentView: View {
                     }
                 }
             }
+            .preferredColorScheme(.dark)
+            .tint(Color(red: 20 / 255, green: 184 / 255, blue: 166 / 255))
         }
     }
 
@@ -93,6 +122,82 @@ struct ContentView: View {
         .padding().background(.thinMaterial, in: RoundedRectangle(cornerRadius: 12))
     }
 
+    private var liveSheet: some View {
+        ZStack(alignment: .bottom) {
+            LiveCameraView(frameInterval: 0.8) { frame in
+                runLive(frame)
+            }
+            .background(Color.black)
+            VStack(spacing: 10) {
+                HStack {
+                    if loading {
+                        HStack(spacing: 8) {
+                            ProgressView().tint(.white)
+                            Text("Analiz ediliyor…").font(.footnote).foregroundStyle(.white)
+                        }
+                        .padding(10)
+                        .background(.black.opacity(0.55), in: RoundedRectangle(cornerRadius: 10))
+                    }
+                    if let error {
+                        Text(error).font(.footnote).foregroundStyle(.red)
+                            .padding(8)
+                            .background(.black.opacity(0.55), in: RoundedRectangle(cornerRadius: 10))
+                    }
+                    Spacer()
+                    Button { showLive = false } label: {
+                        Image(systemName: "xmark.circle.fill")
+                            .font(.title2)
+                            .foregroundStyle(.white.opacity(0.85))
+                    }
+                }
+                if let r = result {
+                    let second = r.scores.filter { $0.code != r.prediction.code }.max { $0.score < $1.score }
+                    VStack(alignment: .leading, spacing: 6) {
+                        HStack(spacing: 9) {
+                            Text(r.prediction.name).font(.title3.bold()).foregroundStyle(.white)
+                            Text(r.prediction.code)
+                                .font(.caption2.weight(.bold))
+                                .foregroundStyle(Color(red: 20 / 255, green: 184 / 255, blue: 166 / 255))
+                                .padding(.horizontal, 7)
+                                .padding(.vertical, 3)
+                                .background(Color.teal.opacity(0.22), in: RoundedRectangle(cornerRadius: 6))
+                        }
+                        Text("%\(Int((r.prediction.score * 100).rounded())) · \(r.prediction.risk) · model: \(r.model)")
+                            .font(.footnote).foregroundStyle(.white.opacity(0.8))
+                        if let second {
+                            Text("2. tahmin: \(second.name) · %\(Int((second.score * 100).rounded())) · \(second.code)")
+                                .font(.caption).foregroundStyle(.white.opacity(0.65))
+                        }
+                    }
+                    .padding(14)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(.black.opacity(0.7), in: RoundedRectangle(cornerRadius: 14))
+                } else {
+                    Text("Lezyonu kameraya tutun — istekler arka arkaya gider, sonuç anında güncellenir")
+                        .font(.footnote).foregroundStyle(.white.opacity(0.85))
+                        .padding(10)
+                        .frame(maxWidth: .infinity)
+                        .background(.black.opacity(0.55), in: RoundedRectangle(cornerRadius: 12))
+                }
+            }
+            .padding(16)
+        }
+    }
+
+    private func runLive(_ frame: UIImage) {
+        guard !loading else { return }
+        loading = true
+        Task {
+            defer { loading = false }
+            do {
+                result = try await client.gradcam(frame, model: model, target: nil)
+                error = nil
+            } catch {
+                self.error = error.localizedDescription
+            }
+        }
+    }
+
     private var settings: some View {
         NavigationStack {
             Form {
@@ -110,8 +215,8 @@ struct ContentView: View {
         loading = true; error = nil
         Task {
             do {
-                result = cam ? try await client.gradcam(image, target: target.isEmpty ? nil : target)
-                             : try await client.predict(image)
+                result = cam ? try await client.gradcam(image, model: model, target: target.isEmpty ? nil : target)
+                             : try await client.predict(image, model: model)
                 view = cam ? 2 : 0
             } catch { self.error = error.localizedDescription }
             loading = false

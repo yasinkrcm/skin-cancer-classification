@@ -36,12 +36,14 @@ struct APIClient {
         return data
     }
 
-    func predict(_ image: UIImage) async throws -> AnalysisResponse {
-        try JSONDecoder().decode(AnalysisResponse.self, from: try await request(path: "/predict", image: image))
+    func predict(_ image: UIImage, model: String) async throws -> AnalysisResponse {
+        let q = [URLQueryItem(name: "model", value: model)]
+        return try JSONDecoder().decode(AnalysisResponse.self, from: try await request(path: "/predict", query: q, image: image))
     }
 
-    func gradcam(_ image: UIImage, target: String?) async throws -> AnalysisResponse {
-        let q = target.map { [URLQueryItem(name: "target", value: $0)] } ?? []
+    func gradcam(_ image: UIImage, model: String, target: String?) async throws -> AnalysisResponse {
+        var q = [URLQueryItem(name: "model", value: model)]
+        if let target { q.append(URLQueryItem(name: "target", value: target)) }
         return try JSONDecoder().decode(AnalysisResponse.self, from: try await request(path: "/gradcam", query: q, image: image))
     }
 }

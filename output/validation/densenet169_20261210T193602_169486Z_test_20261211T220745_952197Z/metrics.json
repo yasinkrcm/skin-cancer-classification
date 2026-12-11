@@ -1,0 +1,16 @@
+{
+  "n_images": 333,
+  "accuracy": 0.7477477477477478,
+  "balanced_accuracy": 0.6888926640926641,
+  "macro_precision": 0.6971991056212288,
+  "macro_f1": 0.6864732352375522,
+  "weighted_f1": 0.7461628881392467,
+  "macro_specificity": 0.9304293040808608,
+  "macro_roc_auc_ovr": 0.9037172366929053,
+  "macro_average_precision_ovr": 0.7328756514666038,
+  "model": "densenet169",
+  "split": "test",
+  "best_epoch": 36,
+  "checkpoint": "/Users/yasinkaracam/Documents/Projects/Derin O\u0308g\u0306renme /output/train/densenet169_20261210T193602_169486Z/best.pt",
+  "loss": 0.7603574357591234
+}

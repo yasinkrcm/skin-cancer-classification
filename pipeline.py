@@ -14,7 +14,7 @@ from image_files import class_dirs, iter_scans, open_rgb
 
 MODEL_NAMES = (
     'resnet18', 'resnet50', 'resnet101',
-    'densenet121', 'densenet161', 'densenet169', 'densenet201',
+    'densenet121', 'densenet161', 'densenet169', 'densenet201', 'densenet264d',
     'convnext_tiny', 'convnext_small', 'convnext_base',
     'inception_v3', 'inception_v4', 'inception_next_tiny',
     'efficientnet_b0', 'efficientnet_b2', 'efficientnet_b3', 'tf_efficientnetv2_s',

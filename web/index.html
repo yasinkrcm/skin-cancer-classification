@@ -1,0 +1,579 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DermAI · Cilt Lezyonu Analizi</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #070f0e; --surface: #0f1c1a; --surface-2: #142624; --line: #1e3b37;
+    --ink: #ecf6f5; --muted: #8faeaa; --teal: #14b8a6; --teal-bright: #2dd4bf;
+    --cyan: #22d3ee; --red: #f87171; --amber: #fbbf24; --green: #4ade80;
+    --radius: 16px;
+  }
+  * { box-sizing: border-box; margin: 0; }
+  html { scroll-behavior: smooth; }
+  body {
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    background: var(--bg); color: var(--ink); min-height: 100vh;
+    background-image:
+      radial-gradient(900px 420px at 85% -10%, rgba(20, 184, 166, .13), transparent 60%),
+      radial-gradient(700px 380px at 0% 110%, rgba(34, 211, 238, .07), transparent 60%);
+    background-attachment: fixed;
+  }
+  a { color: var(--teal-bright); text-decoration: none; }
+  button { font-family: inherit; }
+  :focus-visible { outline: 2px solid var(--teal-bright); outline-offset: 2px; border-radius: 6px; }
+
+  /* ---- üst çubuk ---- */
+  .nav {
+    position: sticky; top: 0; z-index: 50;
+    display: flex; align-items: center; gap: 14px;
+    padding: 14px 32px; backdrop-filter: blur(14px);
+    background: rgba(7, 15, 14, .78); border-bottom: 1px solid var(--line);
+  }
+  .logo { display: flex; align-items: center; gap: 11px; font-weight: 800; font-size: 17px; letter-spacing: .2px; }
+  .logo .mark {
+    width: 36px; height: 36px; border-radius: 11px; display: grid; place-items: center;
+    background: linear-gradient(135deg, #0d9488, #22d3ee); box-shadow: 0 4px 18px rgba(20, 184, 166, .35);
+  }
+  .logo .mark svg { width: 20px; height: 20px; }
+  .nav .spacer { flex: 1; }
+  .pill {
+    display: inline-flex; align-items: center; gap: 7px; font-size: 12.5px; font-weight: 600;
+    background: var(--surface-2); border: 1px solid var(--line); color: var(--muted);
+    border-radius: 999px; padding: 7px 14px;
+  }
+  .pill .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--green); }
+  .pill.off .dot { background: var(--red); }
+  .pill .dot { animation: pulse 2.2s ease-in-out infinite; }
+  @keyframes pulse { 50% { opacity: .45; } }
+
+  /* ---- hero ---- */
+  .hero { max-width: 1240px; margin: 0 auto; padding: 52px 32px 30px; }
+  .hero .eyebrow {
+    display: inline-flex; align-items: center; gap: 8px; font-size: 12.5px; font-weight: 600;
+    color: var(--teal-bright); border: 1px solid #16413c; background: rgba(20, 184, 166, .08);
+    padding: 6px 13px; border-radius: 999px; margin-bottom: 18px;
+  }
+  .hero h1 { font-size: clamp(30px, 4.5vw, 46px); font-weight: 800; line-height: 1.12; letter-spacing: -.5px; }
+  .hero h1 .grad {
+    background: linear-gradient(92deg, #2dd4bf, #22d3ee 70%);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+  .hero p { color: var(--muted); font-size: 16.5px; max-width: 640px; margin-top: 14px; line-height: 1.6; }
+  .stats { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 24px; }
+  .stat {
+    display: flex; align-items: center; gap: 10px; background: var(--surface);
+    border: 1px solid var(--line); border-radius: 12px; padding: 11px 16px;
+  }
+  .stat b { font-size: 16px; }
+  .stat span { color: var(--muted); font-size: 12.5px; }
+  .stat svg { width: 18px; height: 18px; color: var(--teal-bright); flex: none; }
+
+  /* ---- özet bandı ---- */
+  .summary { max-width: 1240px; margin: 0 auto; padding: 0 32px 34px; }
+  .summary-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+  .scard {
+    background: linear-gradient(180deg, rgba(255,255,255,.02), transparent), var(--surface);
+    border: 1px solid var(--line); border-radius: var(--radius); padding: 18px 18px 16px;
+  }
+  .scard .ic {
+    width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center;
+    background: rgba(20, 184, 166, .1); border: 1px solid #16413c; color: var(--teal-bright); margin-bottom: 12px;
+  }
+  .scard .ic svg { width: 17px; height: 17px; }
+  .scard h3 { font-size: 13.5px; font-weight: 700; margin-bottom: 6px; }
+  .scard p { color: var(--muted); font-size: 12.5px; line-height: 1.55; }
+  .scard p b { color: var(--ink); font-weight: 600; }
+  .mstrip {
+    margin-top: 14px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px;
+  }
+  .mchip { display: flex; align-items: center; gap: 13px; background: var(--surface-2);
+    border: 1px solid var(--line); border-radius: 13px; padding: 13px 16px; }
+  .mchip .dot2 { width: 9px; height: 9px; border-radius: 50%; flex: none; }
+  .mchip .nm { font-weight: 700; font-size: 13.5px; }
+  .mchip .dt { color: var(--muted); font-size: 11.5px; margin-top: 2px; }
+  .mchip .acc { margin-left: auto; text-align: right; }
+  .mchip .acc b { font-size: 16px; color: var(--teal-bright); }
+  .mchip .acc span { display: block; font-size: 10.5px; color: var(--muted); }
+  @media (max-width: 980px) { .summary-grid { grid-template-columns: 1fr 1fr; } .mstrip { grid-template-columns: 1fr; } }
+
+  /* ---- araç ızgarası ---- */
+  .tool { max-width: 1240px; margin: 8px auto 0; padding: 0 32px 40px; display: grid; grid-template-columns: 370px 1fr; gap: 20px; align-items: start; }
+  .card {
+    background: linear-gradient(180deg, rgba(255,255,255,.015), transparent), var(--surface);
+    border: 1px solid var(--line); border-radius: var(--radius); padding: 22px;
+  }
+  .step { display: flex; align-items: center; gap: 10px; margin-bottom: 16px; }
+  .step .n {
+    width: 26px; height: 26px; border-radius: 8px; display: grid; place-items: center;
+    background: rgba(20, 184, 166, .12); color: var(--teal-bright); font-size: 13px; font-weight: 700;
+    border: 1px solid #16413c;
+  }
+  .step h2 { font-size: 15px; font-weight: 700; }
+  .stack > * + * { margin-top: 14px; }
+
+  /* model kartları */
+  .models { display: grid; gap: 10px; }
+  .model {
+    display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; align-items: center;
+    text-align: left; padding: 14px 16px; border-radius: 12px; cursor: pointer;
+    background: var(--surface-2); border: 1px solid var(--line); color: var(--ink);
+    transition: border-color .15s, background .15s, transform .15s;
+  }
+  .model:hover { border-color: #2a5f58; transform: translateY(-1px); }
+  .model .name { font-weight: 700; font-size: 15px; }
+  .model .spec { grid-column: 1; color: var(--muted); font-size: 12px; }
+  .model .f1 {
+    grid-column: 2; grid-row: 1 / span 2; justify-self: end; text-align: center;
+    background: #10231f; border: 1px solid var(--line); border-radius: 10px; padding: 7px 10px;
+  }
+  .model .f1 b { display: block; font-size: 14px; color: var(--teal-bright); }
+  .model .f1 span { font-size: 10px; color: var(--muted); }
+  .model.selected { border-color: var(--teal); background: linear-gradient(180deg, rgba(20,184,166,.09), rgba(20,184,166,.02)), var(--surface-2); box-shadow: 0 0 0 1px var(--teal), 0 8px 26px rgba(20, 184, 166, .12); }
+  .model .badge {
+    grid-column: 1 / -1; justify-self: start; font-size: 10.5px; font-weight: 700; letter-spacing: .4px;
+    color: #04201c; background: linear-gradient(90deg, #2dd4bf, #22d3ee); padding: 3px 9px; border-radius: 999px;
+  }
+
+  /* yükleme alanı */
+  .drop {
+    position: relative; border: 1.5px dashed #2a5f58; border-radius: 13px; padding: 22px 16px;
+    display: grid; gap: 8px; place-items: center; text-align: center; cursor: pointer;
+    transition: border-color .15s, background .15s;
+  }
+  .drop:hover, .drop.over { border-color: var(--teal-bright); background: rgba(20, 184, 166, .05); }
+  .drop svg { width: 30px; height: 30px; color: var(--teal-bright); }
+  .drop .t1 { font-weight: 600; font-size: 14px; }
+  .drop .t2 { color: var(--muted); font-size: 12px; }
+  .drop input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+  .filemeta { display: none; align-items: center; gap: 10px; background: var(--surface-2); border: 1px solid var(--line); border-radius: 11px; padding: 10px 12px; }
+  .filemeta.show { display: flex; }
+  .filemeta img { width: 42px; height: 42px; object-fit: cover; border-radius: 8px; }
+  .filemeta .fm { flex: 1; min-width: 0; }
+  .filemeta .fn { font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .filemeta .fs { font-size: 11.5px; color: var(--muted); }
+  .filemeta .rm { background: none; border: none; color: var(--muted); cursor: pointer; padding: 6px; border-radius: 7px; }
+  .filemeta .rm:hover { color: var(--red); background: rgba(248, 113, 113, .08); }
+  .filemeta svg { width: 17px; height: 17px; }
+
+  /* analiz butonları */
+  .go { display: flex; gap: 10px; }
+  .go button {
+    flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    padding: 13px 10px; border: none; border-radius: 11px; font-weight: 700; font-size: 14px; cursor: pointer;
+    transition: transform .12s, filter .15s;
+  }
+  .go button svg { width: 17px; height: 17px; }
+  .go .primary { background: linear-gradient(135deg, #0d9488, #0891b2); color: #031b18; box-shadow: 0 6px 20px rgba(13, 148, 136, .3); }
+  .go .ghost { background: var(--surface-2); color: var(--teal-bright); border: 1px solid #16413c; }
+  .go button:hover:not(:disabled) { transform: translateY(-1px); filter: brightness(1.08); }
+  .go button:disabled { opacity: .45; cursor: not-allowed; }
+  .targetrow { display: none; align-items: center; gap: 9px; }
+  .targetrow.show { display: flex; }
+  .targetrow label { font-size: 12.5px; color: var(--muted); font-weight: 600; }
+  .targetrow select { flex: 1; background: var(--surface-2); border: 1px solid var(--line); color: var(--ink); border-radius: 9px; padding: 8px 10px; font-size: 13px; }
+
+  /* sağ panel */
+  .viewer { padding: 18px; }
+  .seg { display: inline-flex; background: var(--surface-2); border: 1px solid var(--line); border-radius: 11px; padding: 4px; gap: 3px; }
+  .seg button { border: none; background: transparent; color: var(--muted); font-weight: 600; font-size: 13px;
+    padding: 7px 16px; border-radius: 8px; cursor: pointer; transition: all .15s; }
+  .seg button.active { background: #143733; color: var(--teal-bright); }
+  .seg button:disabled { color: #4f6b68; cursor: not-allowed; }
+  .stage {
+    position: relative; margin-top: 14px; background: #060c0b; border: 1px solid #14251f;
+    border-radius: 13px; min-height: 380px; display: grid; place-items: center; overflow: hidden;
+  }
+  .stage img { max-width: 100%; max-height: 520px; object-fit: contain; }
+  .stage .ph { color: #4f6b68; font-size: 14px; display: grid; place-items: center; gap: 12px; padding: 30px; text-align: center; }
+  .stage .ph svg { width: 44px; height: 44px; opacity: .5; }
+  .stage .scanning { position: absolute; inset: 0; display: grid; place-items: center; background: rgba(6, 12, 11, .72); backdrop-filter: blur(3px); }
+  .stage .scanbar { position: absolute; left: 0; right: 0; height: 2px; background: linear-gradient(90deg, transparent, var(--teal-bright), transparent); animation: scan 1.6s ease-in-out infinite; }
+  @keyframes scan { 0% { top: 8%; } 50% { top: 90%; } 100% { top: 8%; } }
+  .spinner { width: 26px; height: 26px; border: 3px solid rgba(45, 212, 191, .2); border-top-color: var(--teal-bright); border-radius: 50%; animation: spin .8s linear infinite; margin-bottom: 10px; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* sonuç paneli */
+  .result { margin-top: 16px; display: none; animation: rise .45s ease both; }
+  .result.show { display: block; }
+  @keyframes rise { from { opacity: 0; transform: translateY(10px); } }
+  .verdict { display: grid; grid-template-columns: auto 1fr auto; gap: 16px; align-items: center;
+    background: linear-gradient(120deg, rgba(20,184,166,.10), rgba(34,211,238,.04)), var(--surface-2);
+    border: 1px solid #1d4a44; border-radius: 13px; padding: 16px 18px; }
+  .verdict .big { font-size: 21px; font-weight: 800; }
+  .verdict .codechip {
+    display: inline-block; vertical-align: 3px; margin-left: 9px;
+    font-size: 11.5px; font-weight: 700; letter-spacing: .5px; color: var(--teal-bright);
+    background: rgba(20, 184, 166, .12); border: 1px solid #1d4a44; border-radius: 6px; padding: 3px 8px;
+  }
+  .verdict .sub { color: var(--muted); font-size: 12.5px; margin-top: 3px; }
+  .risk { justify-self: end; font-size: 12px; font-weight: 700; padding: 6px 13px; border-radius: 999px; }
+  .risk.malign { color: #fca5a5; background: rgba(248, 113, 113, .12); border: 1px solid rgba(248, 113, 113, .3); }
+  .risk.premalign { color: #fcd34d; background: rgba(251, 191, 36, .1); border: 1px solid rgba(251, 191, 36, .3); }
+  .risk.benign { color: #86efac; background: rgba(74, 222, 128, .1); border: 1px solid rgba(74, 222, 128, .3); }
+  .risk.unknown { color: var(--muted); background: var(--surface); border: 1px solid var(--line); }
+  .note { display: none; margin-top: 12px; border-left: 3px solid var(--teal); background: var(--surface-2);
+    border-radius: 0 10px 10px 0; padding: 10px 14px; color: var(--muted); font-size: 13px; line-height: 1.55; }
+  .note.show { display: block; }
+  .bars { margin-top: 14px; display: grid; gap: 11px; }
+  .bar .r1 { display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 4px; }
+  .bar .r1 .l { font-weight: 600; }
+  .bar .r1 .v { color: var(--muted); font-variant-numeric: tabular-nums; }
+  .bar .r1 .v.best { color: var(--teal-bright); font-weight: 700; }
+  .bar .track { height: 8px; background: #0c1a18; border-radius: 999px; overflow: hidden; }
+  .bar .fill { height: 100%; border-radius: 999px; background: #2a5f58; width: 0; transition: width .7s cubic-bezier(.22, 1, .36, 1); }
+  .bar .fill.best { background: linear-gradient(90deg, #0d9488, #22d3ee); }
+  .legend { margin-top: 12px; color: var(--muted); font-size: 11.5px; display: flex; gap: 14px; }
+  .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; }
+
+  /* footer */
+  footer { max-width: 1240px; margin: 0 auto; padding: 20px 32px 34px; color: var(--muted); font-size: 12.5px;
+    display: flex; gap: 10px; align-items: center; flex-wrap: wrap; border-top: 1px solid var(--line); }
+  footer .warn { display: inline-flex; gap: 8px; align-items: center; }
+  footer svg { width: 15px; height: 15px; color: var(--amber); }
+  .error { display: none; margin-top: 12px; color: var(--red); font-size: 13px; background: rgba(248,113,113,.07);
+    border: 1px solid rgba(248,113,113,.25); border-radius: 10px; padding: 10px 13px; }
+  .error.show { display: block; }
+
+  @media (max-width: 980px) { .tool { grid-template-columns: 1fr; } .nav { padding: 12px 20px; } .hero, .tool, footer { padding-left: 20px; padding-right: 20px; } }
+</style>
+</head>
+<body>
+
+<nav class="nav">
+  <div class="logo">
+    <span class="mark">
+      <svg viewBox="0 0 24 24" fill="none" stroke="#04201c" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>
+    </span>
+    DermAI
+  </div>
+  <div class="spacer"></div>
+  <div class="pill" id="apiPill"><span class="dot"></span><span id="apiText">API bağlanıyor…</span></div>
+</nav>
+
+<section class="hero">
+  <div class="eyebrow">
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/></svg>
+    Grad-CAM destekli dermatoskopi sınıflandırma
+  </div>
+  <h1>Cilt lezyonunu yükle,<br>model <span class="grad">neden o sınıfa baktığını</span> gösteriyor.</h1>
+  <p>Üç eğitilmiş DenseNet modelinden birini seç, lezyon görüntüsünü analiz et; sınıf olasılıklarını ve modelin odaklandığı bölgeyi (Grad-CAM) birlikte incele.</p>
+  <div class="stats">
+    <div class="stat">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M4 12h10M4 17h7"/></svg>
+      <div><b>5</b> <span>lezyon sınıfı · ACK, BCC, NEV, SCC, SEK</span></div>
+    </div>
+    <div class="stat">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg>
+      <div><b>~%75</b> <span>en iyi test doğruluğu</span></div>
+    </div>
+    <div class="stat">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a7 7 0 0 1 7 7c0 2.4-1.2 4.1-2.5 5.5-.8.9-1.5 1.8-1.5 3h-6c0-1.2-.7-2.1-1.5-3C6.2 13.1 5 11.4 5 9a7 7 0 0 1 7-7z"/><path d="M9.5 21h5"/></svg>
+      <div><b>3</b> <span>bağımsız eğitilmiş model · karşılaştırmalı</span></div>
+    </div>
+  </div>
+</section>
+
+<section class="summary">
+  <div class="summary-grid">
+    <div class="scard">
+      <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14a9 3 0 0 0 18 0V5M3 12a9 3 0 0 0 18 0"/></svg></div>
+      <h3>Veri Kümesi</h3>
+      <p><b>PAD-UFES-20</b> (skin-cancer) — temizlenmiş <b>2.246</b> dermatoskopi görüntüsü, <b>5 sınıf</b>: ACK · BCC · NEV · SCC · SEK.</p>
+    </div>
+    <div class="scard">
+      <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 3h5v5M8 3H3v5M21 3l-7 7M3 21l7-7M16 21h5v-5M21 16l-5-5M3 8V3h5"/></svg></div>
+      <h3>Sızıntısız Bölme</h3>
+      <p>Görüntüler <b>hasta bazlı MILP grup optimizasyonu</b> ile %70 / %15 / %15 bölündü — aynı hastanın görüntüsü birden fazla kümede yok.</p>
+    </div>
+    <div class="scard">
+      <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v4M12 18v4M4.9 4.9l2.8 2.8M16.3 16.3l2.8 2.8M2 12h4M18 12h4M4.9 19.1l2.8-2.8M16.3 7.7l2.8-2.8"/></svg></div>
+      <h3>Eğitim Düzeni</h3>
+      <p><b>Transfer learning</b> + AdamW, <b>AlbumentationsX</b> artırma, Mixup/CutMix, hasta ağırlıklı kayıp ve val_macro_f1 tabanlı erken durdurma.</p>
+    </div>
+    <div class="scard">
+      <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg></div>
+      <h3>Sonuçlar</h3>
+      <p>Test kümesinde (333 görüntü / 192 hasta) doğruluk <b>%69.7 → %75.7</b> bandında; Grad-CAM ile model odağı görselleştirilir.</p>
+    </div>
+  </div>
+
+  <div class="mstrip">
+    <div class="mchip">
+      <span class="dot2" style="background:#4ade80"></span>
+      <div><div class="nm">DenseNet 121</div><div class="dt">7.0M param · 74 epoch · F1 0.690</div></div>
+      <div class="acc"><b>%75.7</b><span>test doğruluk</span></div>
+    </div>
+    <div class="mchip">
+      <span class="dot2" style="background:#22d3ee"></span>
+      <div><div class="nm">DenseNet 169</div><div class="dt">12.5M param · 51 epoch · F1 0.710</div></div>
+      <div class="acc"><b>%74.8</b><span>test doğruluk</span></div>
+    </div>
+    <div class="mchip">
+      <span class="dot2" style="background:#fbbf24"></span>
+      <div><div class="nm">DenseNet 201</div><div class="dt">18.1M param · 25 epoch · F1 0.682</div></div>
+      <div class="acc"><b>%69.7</b><span>test doğruluk</span></div>
+    </div>
+  </div>
+</section>
+
+<main class="tool">
+  <div class="stack">
+    <div class="card">
+      <div class="step"><span class="n">1</span><h2>Model seç</h2></div>
+      <div class="models" id="models"></div>
+    </div>
+
+    <div class="card">
+      <div class="step"><span class="n">2</span><h2>Görüntü yükle</h2></div>
+      <div class="drop" id="drop">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="2"/><path d="M21 15.5l-4.5-4.5L7 20.5"/></svg>
+        <div class="t1">Sürükle bırak veya tıkla</div>
+        <div class="t2">PNG · JPG · WEBP — en fazla 12 MB</div>
+        <input type="file" id="file" accept="image/*" aria-label="Görüntü dosyası seç">
+      </div>
+      <div class="filemeta" id="filemeta">
+        <img id="thumb" alt="">
+        <div class="fm"><div class="fn" id="fname"></div><div class="fs" id="fsize"></div></div>
+        <button class="rm" id="remove" aria-label="Görüntüyü kaldır">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="step"><span class="n">3</span><h2>Analiz et</h2></div>
+      <div class="go">
+        <button class="primary" id="predictBtn" disabled>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
+          Tahmin yap
+        </button>
+        <button class="ghost" id="camBtn" disabled>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 0 1 9 9M12 3a9 9 0 0 0-9 9M12 7a5 5 0 0 1 5 5M12 7a5 5 0 0 0-5 5M12 17v4M8 21h8"/></svg>
+          Grad-CAM
+        </button>
+      </div>
+      <div class="targetrow" id="targetrow">
+        <label for="target">Hedef</label>
+        <select id="target"></select>
+      </div>
+      <div class="error" id="error"></div>
+    </div>
+  </div>
+
+  <div class="card viewer">
+    <div style="display:flex; align-items:center; gap:12px;">
+      <div class="seg" id="views">
+        <button data-view="original">Orijinal</button>
+        <button data-view="heat">Isı haritası</button>
+        <button data-view="overlay">Bindirme</button>
+      </div>
+      <div style="margin-left:auto; color:var(--muted); font-size:12.5px;" id="viewHint"></div>
+    </div>
+    <div class="stage" id="stage">
+      <div class="ph">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="2"/><path d="M21 15.5l-4.5-4.5L7 20.5"/></svg>
+        Analiz burada görünür — soldan bir model ve görüntü seç
+      </div>
+    </div>
+
+    <div class="result" id="result">
+      <div class="verdict">
+        <div>
+          <div class="big"><span id="predName">—</span><span class="codechip" id="predCode"></span></div>
+          <div class="sub" id="predSub"></div>
+        </div>
+        <div class="risk" id="predRisk">—</div>
+      </div>
+      <div class="note" id="predNote"></div>
+      <div class="bars" id="bars"></div>
+      <div class="legend">
+        <span><i style="background:linear-gradient(90deg,#0d9488,#22d3ee)"></i>En olası sınıf</span>
+        <span><i style="background:#2a5f58"></i>Diğer sınıflar</span>
+      </div>
+    </div>
+  </div>
+</main>
+
+<footer>
+  <span class="warn">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg>
+    Eğitim amaçlı model çıktısıdır. Tıbbi tanı veya tedavi yerine geçmez.
+  </span>
+  <span style="margin-left:auto">DenseNet 121 · 169 · 201 — hasta bazlı ayrılmış veri setiyle eğitildi</span>
+</footer>
+
+<script>
+  const MODELS = [
+    { code: 'densenet121', display: 'DenseNet 121', params: '7.0M param', testF1: '0.702', badge: 'EN İYİ TEST' },
+    { code: 'densenet169', display: 'DenseNet 169', params: '12.5M param', testF1: '0.687' },
+    { code: 'densenet201', display: 'DenseNet 201', params: '18.1M param', testF1: '0.643' },
+  ];
+  const RISK_CLS = { 'Kötü huylu': 'malign', 'Kanser öncesi': 'premalign', 'İyi huylu': 'benign' };
+  const state = { model: 'densenet121', file: null, fileName: '', result: null, view: 'overlay', busy: false };
+  const $ = (id) => document.getElementById(id);
+  const fmtSize = (b) => b > 1048576 ? (b / 1048576).toFixed(1) + ' MB' : Math.round(b / 1024) + ' KB';
+
+  function renderModels() {
+    $('models').innerHTML = '';
+    for (const m of MODELS) {
+      const b = document.createElement('button');
+      b.className = 'model' + (m.code === state.model ? ' selected' : '');
+      b.setAttribute('aria-pressed', m.code === state.model);
+      b.innerHTML = `
+        <span class="name">${m.display}</span>
+        <span class="spec">${m.params}</span>
+        <span class="f1"><b>${m.testF1}</b><span>test F1</span></span>
+        ${m.badge ? `<span class="badge">${m.badge}</span>` : ''}`;
+      b.onclick = () => {
+        state.model = m.code; state.result = null;
+        renderModels(); renderResult();
+        $('viewHint').textContent = '';
+      };
+      $('models').appendChild(b);
+    }
+  }
+
+  function stageShow(html) { $('stage').innerHTML = html; }
+
+  function renderResult() {
+    const r = state.result;
+    const hasCam = !!r && !!r.heatmap_png;
+    const tabs = document.querySelectorAll('#views button');
+    tabs.forEach(b => {
+      const key = b.dataset.view;
+      b.disabled = key !== 'original' && !hasCam;
+      b.classList.toggle('active', key === state.view);
+    });
+    $('viewHint').textContent = hasCam ? `Grad-CAM hedefi: ${r.target}` : '';
+
+    if (!r) {
+      stageShow(state.file
+        ? '<img src="' + state.file + '" alt="seçilen görüntü">'
+        : '<div class="ph"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="2"/><path d="M21 15.5l-4.5-4.5L7 20.5"/></svg>Analiz burada görünür — soldan bir model ve görüntü seç</div>');
+      $('result').classList.remove('show');
+      $('targetrow').classList.remove('show');
+      return;
+    }
+    const src = state.view === 'original' ? r.original_png : state.view === 'heat' ? r.heatmap_png : r.overlay_png;
+    if (src) stageShow('<img src="data:image/png;base64,' + src + '" alt="analiz görünümü">');
+    else if (state.file) stageShow('<img src="' + state.file + '" alt="seçilen görüntü">');
+
+    const best = r.prediction;
+    const riskCls = RISK_CLS[best.risk] || 'unknown';
+    $('predName').textContent = best.name;
+    $('predCode').textContent = best.code;
+    $('predSub').textContent = `Güven %${(best.score * 100).toFixed(1)} · model: ${r.model}`;
+    $('predRisk').textContent = best.risk;
+    $('predRisk').className = 'risk ' + riskCls;
+    $('predNote').textContent = best.note || '';
+    $('predNote').classList.toggle('show', !!best.note);
+    $('bars').innerHTML = r.scores.map(s => `
+      <div class="bar">
+        <div class="r1"><span class="l">${s.name} <span style="color:var(--muted);font-weight:500">· ${s.code}</span></span><span class="v ${s.code === best.code ? 'best' : ''}">%${(s.score * 100).toFixed(1)}</span></div>
+        <div class="track"><div class="fill ${s.code === best.code ? 'best' : ''}" data-w="${s.score * 100}"></div></div>
+      </div>`).join('');
+    requestAnimationFrame(() => document.querySelectorAll('#bars .fill').forEach(f => f.style.width = f.dataset.w + '%'));
+    $('result').classList.add('show');
+    $('targetrow').classList.add('show');
+    $('target').innerHTML = '<option value="">Tahmin edilen sınıf</option>' +
+      r.scores.map(s => `<option value="${s.code}">${s.name}</option>`).join('');
+  }
+
+  function setError(msg) {
+    const e = $('error');
+    e.textContent = msg || '';
+    e.classList.toggle('show', !!msg);
+  }
+
+  function setBusy(busy, msg) {
+    state.busy = busy;
+    $('predictBtn').disabled = busy || !state.file;
+    $('camBtn').disabled = busy || !state.file;
+    if (busy && msg) {
+      stageShow(`<div class="scanning"><div style="text-align:center"><div class="spinner"></div><div style="color:#5eead4;font-size:13.5px;font-weight:600">${msg}</div></div><div class="scanbar"></div></div>`);
+    } else {
+      renderResult();
+    }
+  }
+
+  async function run(kind) {
+    if (!state.file || state.busy) return;
+    setBusy(true, kind === 'cam' ? 'Grad-CAM hesaplanıyor — model odak bölgesini arıyor' : 'Model çıkarımı yapılıyor');
+    setError('');
+    try {
+      const form = new FormData();
+      const blob = await (await fetch(state.file)).blob();
+      form.append('file', blob, state.fileName || 'lesion.jpg');
+      let url = '/' + kind + '?model=' + state.model;
+      if (kind === 'cam' && $('target').value) url += '&target=' + encodeURIComponent($('target').value);
+      const resp = await fetch(url, { method: 'POST', body: form });
+      if (!resp.ok) {
+        const err = await resp.json().catch(() => ({}));
+        throw new Error(err.detail || 'Sunucu hatası (' + resp.status + ')');
+      }
+      state.result = await resp.json();
+      state.view = state.result.heatmap_png ? 'overlay' : 'original';
+    } catch (e) {
+      setError('İşlem tamamlanamadı: ' + e.message);
+    }
+    setBusy(false);
+  }
+
+  function setFile(file) {
+    if (!file || !file.type.startsWith('image/')) { setError('Lütfen bir görüntü dosyası seçin.'); return; }
+    if (file.size > 12 * 1024 * 1024) { setError('Dosya 12 MB sınırını aşıyor.'); return; }
+    setError('');
+    state.file = URL.createObjectURL(file);
+    state.fileName = file.name;
+    state.result = null;
+    $('thumb').src = state.file;
+    $('fname').textContent = file.name;
+    $('fsize').textContent = `${file.type.split('/')[1].toUpperCase()} · ${fmtSize(file.size)}`;
+    $('filemeta').classList.add('show');
+    $('drop').style.display = 'none';
+    renderResult();
+    setBusy(false);
+  }
+
+  function clearFile() {
+    state.file = null; state.result = null;
+    $('filemeta').classList.remove('show');
+    $('drop').style.display = 'grid';
+    $('file').value = '';
+    renderResult();
+    setBusy(false);
+  }
+
+  const drop = $('drop');
+  ['dragenter', 'dragover'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add('over'); }));
+  ['dragleave', 'drop'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove('over'); }));
+  drop.addEventListener('drop', e => setFile(e.dataTransfer.files[0]));
+  $('file').onchange = (e) => setFile(e.target.files[0]);
+  $('remove').onclick = clearFile;
+  document.querySelectorAll('#views button').forEach(b => b.onclick = () => {
+    if (b.disabled) return;
+    state.view = b.dataset.view;
+    renderResult();
+  });
+  $('predictBtn').onclick = () => run('predict');
+  $('camBtn').onclick = () => run('gradcam');
+
+  renderModels();
+  fetch('/health').then(r => r.json()).then(h => {
+    $('apiPill').classList.remove('off');
+    $('apiText').textContent = `API bağlı · ${(h.device || 'cpu').toUpperCase()} · ${h.models.length} model`;
+    if (h.models && !h.models.includes(state.model)) state.model = h.models[0];
+    renderModels();
+  }).catch(() => {
+    $('apiPill').classList.add('off');
+    $('apiText').textContent = 'API bağlantısı yok';
+  });
+</script>
+</body>
+</html>

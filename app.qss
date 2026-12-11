@@ -1,26 +1,42 @@
-QWidget#workspace { background: #edf2f7; }
-QLabel { color: #172e43; }
-QLabel#title { font-size: 30px; font-weight: 700; color: #11283e; }
-QLabel#section { font-size: 17px; font-weight: 700; }
-QLabel#caption { font-size: 13px; font-weight: 600; }
-QLabel#muted, QLabel#status { color: #486176; font-size: 13px; }
-QLabel#status { font-weight: 600; }
-QLabel#device { background: #dcefed; color: #066965; border-radius: 12px; padding: 6px 14px; font-weight: 700; }
-QLabel#result { color: #006e6a; font-size: 18px; font-weight: 700; }
-QLabel#imageView { background: #102337; color: #c7d7e6; border: 1px solid #254259; border-radius: 7px; }
-QFrame#card { background: #ffffff; border: 1px solid #d8e3ed; border-radius: 13px; }
+/* Cilt Lezyonu Analizi — koyu klinik modern tema */
+QWidget#workspace { background: #0b1615; }
+QLabel { color: #e6f2f1; }
+QLabel#title { font-size: 30px; font-weight: 700; color: #f4fbfa; letter-spacing: 0.3px; }
+QLabel#section { font-size: 16px; font-weight: 700; color: #5eead4; }
+QLabel#caption { font-size: 13px; font-weight: 600; color: #b7cdcb; }
+QLabel#muted { color: #93b0ad; font-size: 13px; }
+QLabel#status { color: #7ee0d4; font-size: 13px; font-weight: 600; }
+QLabel#device { background: #10312e; color: #5eead4; border: 1px solid #1e4a46; border-radius: 13px; padding: 6px 14px; font-weight: 700; }
+QLabel#result { color: #2dd4bf; font-size: 18px; font-weight: 700; }
+QLabel#imageView { background: #08100f; color: #5f7d7a; border: 1px solid #1e3a37; border-radius: 10px; }
+QFrame#card { background: #14211f; border: 1px solid #23403d; border-radius: 14px; }
 QPushButton, QComboBox {
-    color: #19384d; background: #f7fafc; border: 1px solid #c8d7e3;
-    border-radius: 7px; padding: 0 11px; font-weight: 600;
+    color: #dff2f0; background: #1a2d2b; border: 1px solid #2a4a47;
+    border-radius: 8px; padding: 0 12px; font-weight: 600;
 }
 QComboBox { padding: 8px 9px; }
-QPushButton:hover, QComboBox:hover { background: #e6f2f3; border-color: #76aeb1; }
-QPushButton:focus, QComboBox:focus { border: 2px solid #087c78; }
-QPushButton#primary { background: #087c78; color: white; border-color: #087c78; }
-QPushButton#primary:hover { background: #076863; }
+QPushButton:hover, QComboBox:hover { background: #22403c; border-color: #35635e; }
+QPushButton:focus, QComboBox:focus { border: 2px solid #2dd4bf; }
+QPushButton:pressed { background: #274a46; }
+QPushButton#primary { background: #14b8a6; color: #04201c; border-color: #14b8a6; }
+QPushButton#primary:hover { background: #0ea396; }
+QPushButton#primary:pressed { background: #0d9188; }
+QPushButton#tab { background: transparent; border: 1px solid transparent; color: #93b0ad; padding: 7px 16px; }
+QPushButton#tab:hover { background: #1a2d2b; color: #dff2f0; }
+QPushButton#tab:checked { background: #143733; border-color: #2dd4bf; color: #5eead4; }
+QPushButton#tab:disabled { color: #4f6b68; background: transparent; border-color: transparent; }
 QPushButton:disabled, QPushButton#primary:disabled, QComboBox:disabled {
-    color: #61788a; background: #edf2f6; border-color: #dce4ea;
+    color: #5f7d7a; background: #162220; border-color: #213a37;
 }
-QComboBox QAbstractItemView { background: white; color: #19384d; selection-background-color: #dcefed; selection-color: #19384d; }
-QProgressBar { background: #e6eef6; border: none; border-radius: 4px; min-height: 8px; max-height: 8px; }
-QProgressBar::chunk { background: #168681; border-radius: 4px; }
+QComboBox QAbstractItemView {
+    background: #14211f; color: #dff2f0; border: 1px solid #2a4a47;
+    selection-background-color: #143733; selection-color: #5eead4;
+}
+QProgressBar { background: #1d2f2d; border: none; border-radius: 5px; min-height: 9px; max-height: 9px; }
+QProgressBar::chunk { background: #14b8a6; border-radius: 5px; }
+QWidget#sidebarArea, QScrollArea { background: transparent; }
+QScrollBar:vertical { background: transparent; width: 10px; margin: 2px; }
+QScrollBar::handle:vertical { background: #23403d; border-radius: 5px; min-height: 30px; }
+QScrollBar::handle:vertical:hover { background: #35635e; }
+QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical { height: 0; }
+QScrollBar::add-page:vertical, QScrollBar::sub-page:vertical { background: transparent; }

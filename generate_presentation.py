@@ -19,10 +19,12 @@ from presentation_charts import (
     find_model_runs,
     get_predictions,
     make_ensemble_df,
+    plot_confidence_calibration,
     plot_confusion_matrices,
     plot_densenet_arch,
     plot_densenet_scaling,
     plot_gradcam_grid,
+    plot_per_class_f1_bars,
     plot_roc_pr_pair,
     plot_samples_grid,
     plot_split_distribution,
@@ -60,16 +62,19 @@ def find_chrome() -> Path | None:
     return None
 
 
-def slide_header(section: str, title: str, subtitle: str, page: int, total: int = 17) -> str:
+def slide_header(section: str, title: str, subtitle: str, page: int, total: int = 18) -> str:
     return f"""
+    <div class="accent-strip"></div>
     <div class="header">
       <div class="header-left">
-        <div class="header-title"><span class="sec-tag">{esc(section)}</span> <span class="sep">|</span> {esc(title)}</div>
+        <div class="header-top">
+          <span class="sec-pill">{esc(section)}</span>
+          <span class="header-title">{esc(title)}</span>
+        </div>
         <div class="header-sub">{esc(subtitle)}</div>
       </div>
-      <div class="page-num">{page} / {total}</div>
+      <div class="page-pill">{page:02d} / {total}</div>
     </div>
-    <div class="teal-bar"></div>
     """
 
 
@@ -313,18 +318,21 @@ def render_html(ctx: dict) -> str:
     # 1. Cover Slide
     slides_html.append(f"""
     <div class="slide cover-slide">
+      <div class="cover-glow"></div>
       <div class="cover-body">
-        <div class="cover-title">CİLT LEZYONLARININ<br>DENSENET VARYANTLARI İLE SINIFLANDIRILMASI</div>
-        <div class="cover-sub">5 Cilt Lezyonu Sınıfının (ACK / BCC / NEV / SCC / SEK) Klinik Analizi,<br>DenseNet-121 / 169 / 201 Kıyaslaması, Grad-CAM Görselleştirme, Masaüstü GUI ve Mobil Prototip</div>
-        <ul class="cover-bullets">
-          <li><strong>Veri Seti:</strong> PAD-UFES-20 Cilt Lezyonu Veri Seti (Pacheco et al., 2020) — 2.217 Temiz Görüntü, 1.346 Hasta Grubu</li>
-          <li><strong>Yöntem:</strong> Hasta Bazlı MILP Grup Bölme (%70 Train / %15 Val / %15 Test) | Early Stopping (Patience = 15 Epoch)</li>
-          <li><strong>Prototip:</strong> PySide6 Masaüstü Karar Destek Arayüzü (<code>app.py</code>) + FastAPI (<code>api.py</code>) &amp; SwiftUI iOS Uygulaması</li>
-        </ul>
+        <div class="cover-pill">DERİN ÖĞRENME PROJESİ • PAD-UFES-20</div>
+        <div class="cover-title">CİLT LEZYONLARININ<br><span>DENSENET VARYANTLARI</span> İLE SINIFLANDIRILMASI</div>
+        <div class="cover-sub">5 Cilt Lezyonu Sınıfının (ACK / BCC / NEV / SCC / SEK) Klinik Analizi, DenseNet-121 / 169 / 201 &amp; Ensemble Kıyaslaması, Grad-CAM Görselleştirme, Masaüstü GUI ve iOS Prototipi</div>
+        <div class="kpi-row">
+          <div class="kpi-card"><div class="kpi-val">2.217</div><div class="kpi-lbl">Temiz Klinik Görüntü</div></div>
+          <div class="kpi-card"><div class="kpi-val">1.346</div><div class="kpi-lbl">Benzersiz Hasta Grubu</div></div>
+          <div class="kpi-card"><div class="kpi-val">3 + 1</div><div class="kpi-lbl">DenseNet &amp; Ensemble</div></div>
+          <div class="kpi-card"><div class="kpi-val">%0</div><div class="kpi-lbl">Hasta Sızıntısı (MILP)</div></div>
+        </div>
       </div>
       <div class="cover-footer">
-        <span>{esc(ctx["author"])} &nbsp;|&nbsp; {esc(ctx["student_id"])} &nbsp;|&nbsp; {esc(ctx["course"])}</span>
-        <span>1 / 17</span>
+        <span>{esc(ctx["author"])} &nbsp;•&nbsp; {esc(ctx["student_id"])} &nbsp;•&nbsp; {esc(ctx["course"])}</span>
+        <span>01 / 17</span>
       </div>
     </div>
     """)
@@ -566,7 +574,7 @@ def render_html(ctx: dict) -> str:
     # 13. Slide 13 (Test Comparison)
     slides_html.append(f"""
     <div class="slide">
-      {slide_header('BÖLÜM 5', 'Test Sonuçları: Varyant ve Ensemble Performans Kıyaslaması', 'Test kümesi (333 cilt lezyonu görüntüsü / 192 hasta grubu) metrikleri ve istatistiksel değerlendirme', 13)}
+      {slide_header('BÖLÜM 5', 'Test Sonuçları: Varyant ve Ensemble Performans Kıyaslaması', 'Test kümesi (333 cilt lezyonu görüntüsü / 192 hasta grubu) metrikleri ve sınıf bazlı F1 analizi', 13)}
       <div class="content col-stack">
         <table class="data-table">
           <thead>
@@ -578,15 +586,13 @@ def render_html(ctx: dict) -> str:
           </thead>
           <tbody>{"".join(comp_rows_html)}</tbody>
         </table>
-        <div class="split-62-38 flex-1">
+        <div class="grid-2 flex-1">
           <div class="fig-box">
             <img src="{figs['test_bars'].resolve().as_uri()}" alt="Test Kıyaslama Çubukları" />
           </div>
-          {card_bullets('İstatistiksel Yorum (192 Hasta)', [
-              ('Hasta Tahmini', 'Aynı patient_id grubundaki tüm lezyon görüntülerinin Softmax olasılık ortalamasıyla hesaplanmıştır.'),
-              ('Örneklem Boyutu', 'Testte 192 benzersiz hasta (333 görüntü) vardır; SCC sınıfında yalnızca 28 görüntü bulunduğundan sınıf varyansı yüksektir.'),
-              ('Ensemble Yaklaşımı', 'Tamamlanan modellerin Softmax çıktıları eşit ağırlıkla birleştirilerek tekil model hatalarının dengelenmesi hedeflenmiştir.'),
-          ])}
+          <div class="fig-box">
+            <img src="{figs['per_class_f1'].resolve().as_uri()}" alt="Sınıf Bazlı F1" />
+          </div>
         </div>
       </div>
     </div>
@@ -596,15 +602,19 @@ def render_html(ctx: dict) -> str:
     s14_lis = ''.join(f'<li><strong>{esc(k)}:</strong> {esc(v)}</li>' for k, v in cm_notes)
     slides_html.append(f"""
     <div class="slide">
-      {slide_header('BÖLÜM 5', 'Test Verisi Karmaşıklık Matrisleri (Confusion Matrix — 121, 169, 201)', 'Görüntü (333) ve hasta grubu (192) düzeyinde hata dağılımları ve sınıf karışma analizi', 14)}
-      <div class="content split-68-32">
+      {slide_header('BÖLÜM 5', 'Test Verisi Karmaşıklık Matrisleri ve Güven Kalibrasyonu', 'Görüntü (333) ve hasta grubu (192) düzeyinde hata dağılımları ve güven skoru analizi', 14)}
+      <div class="content split-65-35">
         <div class="fig-box">
           <img src="{figs['cm_grid'].resolve().as_uri()}" alt="Karmaşıklık Matrisleri" />
         </div>
-        <div class="card">
-          <h3>Matris ve Hata Analizi</h3>
-          <ul class="compact-list">{s14_lis}</ul>
-          {conf_html}
+        <div class="col-stack" style="display:flex; gap:0.14in;">
+          <div class="card">
+            <h3>Matris ve Hata Analizi</h3>
+            <ul class="compact-list">{s14_lis}</ul>
+          </div>
+          <div class="fig-box flex-1">
+            <img src="{figs['conf_cal'].resolve().as_uri()}" alt="Güven Kalibrasyonu" />
+          </div>
         </div>
       </div>
     </div>
@@ -627,10 +637,34 @@ def render_html(ctx: dict) -> str:
     </div>
     """)
 
-    # 16. Slide 16 (Limitations)
+    # 16. Slide 16 (Why Best Model, Data Analysis & Training Strategy)
     slides_html.append(f"""
     <div class="slide">
-      {slide_header('BÖLÜM 5', 'Tartışma ve Sınırlılıklar', 'Veri kümesi, deney tasarımı ve uygulama düzeyindeki metodolojik kısıtlar', 16)}
+      {slide_header('BÖLÜM 5', 'Neden En İyi Model, Neden Bu Veri Analizi ve Eğitim Stratejisi?', 'Model seçimi gerekçesi, hasta bazlı veri analizi tasarımı ve düzenlileştirilmiş eğitim pipeline’ı', 16)}
+      <div class="content grid-3">
+        {card_bullets('Neden En İyi Model?', [
+            ('Tekil Lider: DenseNet-169', 'Doğrulama Macro-F1 (0.7102) ve hasta bazlı doğrulukta en dengeli tekil modeldir; 12.49M parametre ile kapasite/genelleme dengesini kurar.'),
+            ('Ensemble Üstünlüğü', '121 + 169 + 201 olasılık ortalaması, farklı derinliklerdeki öznitelikleri birleştirerek ROC-AUC ve Macro-F1’de tekil modelleri geçer.'),
+            ('Neden 201 Değil?', 'DenseNet-201 (18.1M) 2.217 görüntülük veri setinde 10. epoch’ta zirve yapıp erken aşırı öğrenmeye girdiğinden tekil seçimde geride kalmıştır.'),
+        ])}
+        {card_bullets('Veri Analizi Neden Böyle?', [
+            ('Hasta Bazlı MILP Bölme', 'Aynı hastanın farklı lezyon fotoğraflarının Train/Test’e dağılmasını önleyerek %0 veri sızıntısı ve gerçekçi klinik test sağlar.'),
+            ('MEL Dışlaması & Sınıf Dengesi', 'Yalnızca 52 örnekli MEL sınıfı istatistiksel gürültü yaratacağı için çıkarılmış; SCC (184) gibi azınlık sınıflar ağırlıklı kayıpla korunmuştur.'),
+            ('Güven Kalibrasyonu', 'Yalnızca doğruluk değil, olasılık kalibrasyonu ve Malign→Benign kaçırma oranı da klinik güvenlik ölçütü olarak analiz edilmiştir.'),
+        ])}
+        {card_bullets('Nasıl ve Neden Böyle Eğitildi?', [
+            ('Transfer Öğrenme + AdamW', 'ImageNet ön-eğitimli ağırlıklar, 224×224 giriş, AdamW + CosineAnnealingLR ile küçük tıbbi veri setinde kararlı yakınsama sağlanmıştır.'),
+            ('Mixup / CutMix & Augmentasyon', 'AlbumentationsX geometrik/renk dönüşümleri ve Mixup/CutMix aşırı öğrenmeyi bastırarak doğrulama genellemesini artırmıştır.'),
+            ('Macro-F1 Checkpoint Seçimi', 'Sınıf dengesizliğinde Accuracy yanıltıcı olduğu için en iyi ağırlık (best.pt) her zaman val Macro-F1’e göre seçilmiştir.'),
+        ])}
+      </div>
+    </div>
+    """)
+
+    # 17. Slide 17 (Limitations)
+    slides_html.append(f"""
+    <div class="slide">
+      {slide_header('BÖLÜM 5', 'Tartışma ve Sınırlılıklar', 'Veri kümesi, deney tasarımı ve uygulama düzeyindeki metodolojik kısıtlar', 17)}
       <div class="content grid-2">
         {card_bullets('Veri Kümesi ve Klinik Kısıtlar', [
             ('MEL Sınıfının Dışlanması', 'Ham verideki 52 melanom (MEL) örneği istatistiksel olarak yetersiz olduğundan çıkarılmıştır; mevcut model melanomu kapsamaz.'),
@@ -646,10 +680,10 @@ def render_html(ctx: dict) -> str:
     </div>
     """)
 
-    # 17. Slide 17 (Conclusion & Future Work)
+    # 18. Slide 18 (Conclusion & Future Work)
     slides_html.append(f"""
     <div class="slide">
-      {slide_header('BÖLÜM 5', 'Sonuç ve Gelecek Çalışma', 'Genel değerlendirme, klinik kullanım uyarısı ve ileri araştırma adımları', 17)}
+      {slide_header('BÖLÜM 5', 'Sonuç ve Gelecek Çalışma', 'Genel değerlendirme, klinik kullanım uyarısı ve ileri araştırma adımları', 18)}
       <div class="content grid-2">
         {card_bullets('Sonuç ve Klinik Uyarı', [
             ('Genel Bulgular', s17_genel),
@@ -704,93 +738,141 @@ def render_html(ctx: dict) -> str:
   }}
   /* Cover Slide */
   .cover-slide {{
-    background: #0f243e;
+    background: linear-gradient(135deg, #0b0f19 0%, #151c31 60%, #1e1b4b 100%);
     color: #ffffff;
     justify-content: space-between;
+  }}
+  .cover-glow {{
+    position: absolute;
+    top: -1.5in;
+    right: -1.2in;
+    width: 5.5in;
+    height: 5.5in;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(79,70,229,0.28) 0%, rgba(225,29,72,0.12) 45%, transparent 72%);
+    pointer-events: none;
   }}
   .cover-body {{
-    padding: 1.05in 0.9in 0.4in 0.9in;
+    padding: 0.78in 0.85in 0.35in 0.85in;
     display: flex;
     flex-direction: column;
-    gap: 0.28in;
+    gap: 0.24in;
+    position: relative;
+    z-index: 1;
+  }}
+  .cover-pill {{
+    display: inline-block;
+    align-self: flex-start;
+    background: rgba(79, 70, 229, 0.22);
+    border: 1px solid rgba(129, 140, 248, 0.45);
+    color: #c7d2fe;
+    font-size: 9.5pt;
+    font-weight: 700;
+    letter-spacing: 1.1px;
+    padding: 5px 14px;
+    border-radius: 999px;
   }}
   .cover-title {{
-    font-size: 32pt;
+    font-size: 31pt;
     font-weight: 800;
-    line-height: 1.18;
-    letter-spacing: 0.3px;
+    line-height: 1.16;
+    letter-spacing: -0.3px;
     color: #ffffff;
+  }}
+  .cover-title span {{
+    color: #818cf8;
   }}
   .cover-sub {{
-    font-size: 14.5pt;
-    line-height: 1.45;
-    color: #d6e2ef;
-    font-weight: 400;
+    font-size: 13.5pt;
+    line-height: 1.48;
+    color: #cbd5e1;
+    max-width: 10.6in;
   }}
-  .cover-bullets {{
-    margin: 0.14in 0 0 0;
-    padding-left: 0.24in;
-    display: flex;
-    flex-direction: column;
-    gap: 0.14in;
-    font-size: 12pt;
-    line-height: 1.45;
-    color: #eef4fa;
+  .kpi-row {{
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 0.18in;
+    margin-top: 0.16in;
   }}
-  .cover-bullets code {{
-    background: rgba(255,255,255,0.12);
-    padding: 1px 6px;
-    border-radius: 4px;
-    font-size: 11pt;
+  .kpi-card {{
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-top: 3px solid #4f46e5;
+    border-radius: 10px;
+    padding: 0.16in 0.18in;
+  }}
+  .kpi-val {{
+    font-size: 22pt;
+    font-weight: 800;
+    color: #ffffff;
+  }}
+  .kpi-lbl {{
+    font-size: 9.5pt;
+    color: #94a3b8;
+    margin-top: 3px;
   }}
   .cover-footer {{
-    height: 0.52in;
-    background: #007b74;
-    padding: 0 0.9in;
+    height: 0.50in;
+    background: rgba(15, 23, 42, 0.85);
+    border-top: 1px solid rgba(255,255,255,0.1);
+    padding: 0 0.85in;
     display: flex;
     align-items: center;
     justify-content: space-between;
-    font-size: 11.5pt;
-    font-weight: 700;
-    color: #ffffff;
+    font-size: 10.5pt;
+    font-weight: 600;
+    color: #cbd5e1;
   }}
   /* Header */
+  .accent-strip {{
+    height: 4px;
+    background: linear-gradient(90deg, #4f46e5 0%, #e11d48 100%);
+    flex-shrink: 0;
+  }}
   .header {{
-    background: #0f243e;
-    color: #ffffff;
-    padding: 0.16in 0.48in 0.14in 0.48in;
+    background: #ffffff;
+    color: #0f172a;
+    padding: 0.14in 0.44in 0.12in 0.44in;
     display: flex;
     align-items: center;
     justify-content: space-between;
+    border-bottom: 1px solid #e2e8f0;
     flex-shrink: 0;
   }}
+  .header-top {{
+    display: flex;
+    align-items: center;
+    gap: 0.12in;
+  }}
+  .sec-pill {{
+    background: #eef2ff;
+    color: #4338ca;
+    border: 1px solid #c7d2fe;
+    font-size: 8.5pt;
+    font-weight: 800;
+    padding: 3px 9px;
+    border-radius: 6px;
+    letter-spacing: 0.4px;
+  }}
   .header-title {{
-    font-size: 17.5pt;
+    font-size: 16.5pt;
     font-weight: 800;
     line-height: 1.2;
-    color: #ffffff;
-  }}
-  .header-title .sep {{
-    color: #93b4d4;
-    font-weight: 400;
-    margin: 0 4px;
+    color: #0f172a;
   }}
   .header-sub {{
     margin-top: 3px;
-    font-size: 9.8pt;
-    color: #b8c9dc;
+    font-size: 9.5pt;
+    color: #64748b;
   }}
-  .page-num {{
-    font-size: 10.5pt;
-    font-weight: 600;
-    color: #e2e8f0;
+  .page-pill {{
+    background: #f1f5f9;
+    color: #334155;
+    font-size: 9.5pt;
+    font-weight: 700;
+    padding: 4px 10px;
+    border-radius: 999px;
     white-space: nowrap;
-  }}
-  .teal-bar {{
-    height: 4px;
-    background: #007b74;
-    flex-shrink: 0;
-    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.12);
   }}
   /* Content area */
   .content {{
@@ -844,17 +926,19 @@ def render_html(ctx: dict) -> str:
   /* Cards */
   .card {{
     background: #ffffff;
-    border: 1px solid #d8e1eb;
-    border-radius: 12px;
-    padding: 0.22in 0.26in;
-    box-shadow: 0 3px 10px rgba(15, 36, 62, 0.06);
+    border: 1px solid #e2e8f0;
+    border-left: 4px solid #4f46e5;
+    border-radius: 10px;
+    padding: 0.20in 0.24in;
+    box-shadow: 0 4px 14px rgba(15, 23, 42, 0.05);
     display: flex;
     flex-direction: column;
     overflow: hidden;
   }}
   .card.cream {{
-    background: #fdf9ea;
-    border-color: #e4deb3;
+    background: #fffbeb;
+    border-color: #fde68a;
+    border-left: 4px solid #f59e0b;
   }}
   .card h3 {{
     margin: 0 0 0.13in 0;
@@ -1128,7 +1212,9 @@ def main():
         'roc_201': fig_dir / 'fig12_roc_pr_densenet201.png',
         'train_curves': fig_dir / 'fig12_train_curves.png',
         'test_bars': fig_dir / 'fig13_test_bars.png',
+        'per_class_f1': fig_dir / 'fig13_per_class_f1.png',
         'cm_grid': fig_dir / 'fig14_confusion_matrices.png',
+        'conf_cal': fig_dir / 'fig14_confidence_calibration.png',
         'gradcam': fig_dir / 'fig15_gradcam.png',
     }
 
@@ -1155,6 +1241,13 @@ def main():
         plot_roc_pr_pair('Eğitim Eğrileri', None, None, classes, figs['train_curves'], pending_note='Tamamlanmış eğitim geçmişi bekleniyor.')
 
     plot_confusion_matrices(eval_results, classes, figs['cm_grid'])
+    plot_per_class_f1_bars(eval_results, ensemble, classes, figs['per_class_f1'])
+    finished_specs_main = [s for s in VARIANT_SPECS if eval_results.get(s['key']) and eval_results[s['key']]['finished']]
+    if finished_specs_main:
+        best_m = max(finished_specs_main, key=lambda s: eval_results[s['key']]['test']['accuracy'])
+        plot_confidence_calibration(eval_results[best_m['key']]['test_df'], best_m['label'], figs['conf_cal'])
+    else:
+        plot_roc_pr_pair('Güven Kalibrasyonu', None, None, classes, figs['conf_cal'], pending_note='Tamamlanan model bekleniyor.')
     plot_gradcam_grid(eval_results, data_dir, classes, device, figs['gradcam'])
 
     html_path = out_dir / 'Sunum.html'

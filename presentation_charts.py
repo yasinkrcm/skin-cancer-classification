@@ -19,20 +19,20 @@ from grad_cam import explain
 from image_files import open_rgb
 from pipeline import ScanDataset, load_model, make_loader, make_transform, model_key
 
-NAVY = '#0f243e'
-TEAL = '#007b74'
-ORANGE = '#f28e2b'
-RED = '#d62728'
-BLUE = '#1f77b4'
-GREEN = '#2ca02c'
-PURPLE = '#9467bd'
+NAVY = '#111827'
+TEAL = '#4f46e5'
+ORANGE = '#f59e0b'
+RED = '#e11d48'
+BLUE = '#3b82f6'
+GREEN = '#059669'
+PURPLE = '#7c3aed'
 SLATE = '#475569'
 CLASS_COLORS = {
-    'ACK': '#1f77b4',
-    'BCC': '#d62728',
-    'NEV': '#2ca02c',
-    'SCC': '#ff7f0e',
-    'SEK': '#9467bd',
+    'ACK': '#3b82f6',
+    'BCC': '#e11d48',
+    'NEV': '#059669',
+    'SCC': '#f59e0b',
+    'SEK': '#7c3aed',
 }
 VARIANT_SPECS = [
     {
@@ -639,5 +639,69 @@ def plot_gradcam_grid(eval_results: dict, data_dir: Path, classes, device: torch
             clr = '#0f766e' if pred_lbl == truth else '#b91c1c'
             ax.set_xlabel(f'Tahmin: {pred_lbl} (%{score * 100:.1f})', fontsize=7.5, fontweight='bold', color=clr)
 
+    fig.savefig(out_path, dpi=200, facecolor='white')
+    plt.close(fig)
+
+
+
+def plot_per_class_f1_bars(eval_results: dict, ensemble: dict | None, classes, out_path: Path):
+    _style_axes()
+    series = []
+    palette = [BLUE, TEAL, ORANGE, RED]
+    for spec in VARIANT_SPECS:
+        r = eval_results.get(spec['key'])
+        if r and r['finished']:
+            series.append((spec['label'], [r['test']['per_class'][c]['f1'] * 100 for c in classes]))
+    if ensemble is not None:
+        series.append(("3'lü Ensemble", [ensemble['test']['per_class'][c]['f1'] * 100 for c in classes]))
+
+    fig, ax = plt.subplots(figsize=(7.4, 3.6), layout='constrained')
+    if not series:
+        ax.axis('off')
+        ax.text(0.5, 0.5, 'Sınıf bazlı F1 için tamamlanmış model bekleniyor.', ha='center', va='center')
+        fig.savefig(out_path, dpi=200, facecolor='white')
+        plt.close(fig)
+        return
+
+    x = np.arange(len(classes))
+    n_s = len(series)
+    w = 0.78 / n_s
+    for idx, (lbl, vals) in enumerate(series):
+        offset = (idx - (n_s - 1) / 2) * w
+        bars = ax.bar(x + offset, vals, w, label=lbl, color=palette[idx % len(palette)])
+        ax.bar_label(bars, fmt='%.1f', fontsize=6.6, fontweight='bold', padding=2)
+
+    ax.set_xticks(x, classes, fontsize=9, fontweight='bold')
+    ax.set_ylim(0, 106)
+    ax.set_ylabel('F1-Skoru (%)', fontsize=8.8, fontweight='bold')
+    ax.set_title('Sınıf Bazında Test F1-Skoru Kıyaslaması (%)', fontsize=9.8, fontweight='bold', color=NAVY)
+    ax.grid(axis='y', alpha=0.25)
+    ax.legend(ncol=min(4, n_s), fontsize=7.5, loc='upper right', framealpha=0.95)
+    fig.savefig(out_path, dpi=200, facecolor='white')
+    plt.close(fig)
+
+
+def plot_confidence_calibration(pred_df: pd.DataFrame, model_label: str, out_path: Path):
+    _style_axes()
+    ok = pred_df['true_label'] == pred_df['predicted_label']
+    bins = [
+        ('< 0.50', pred_df['confidence'] < 0.5),
+        ('0.50–0.70', (pred_df['confidence'] >= 0.5) & (pred_df['confidence'] < 0.7)),
+        ('0.70–0.90', (pred_df['confidence'] >= 0.7) & (pred_df['confidence'] < 0.9)),
+        ('≥ 0.90', pred_df['confidence'] >= 0.9),
+    ]
+    labels = [b[0] for b in bins]
+    accs = [float(ok[m].mean() * 100) if m.any() else 0.0 for _, m in bins]
+    counts = [int(m.sum()) for _, m in bins]
+
+    fig, ax = plt.subplots(figsize=(5.6, 3.2), layout='constrained')
+    colors = [RED if a < 60 else (ORANGE if a < 80 else GREEN) for a in accs]
+    bars = ax.bar(labels, accs, width=0.55, color=colors)
+    ax.bar_label(bars, labels=[f'%{a:.1f}\n(N={n})' for a, n in zip(accs, counts)], fontsize=7.5, fontweight='bold', padding=3)
+    ax.set_ylim(0, 112)
+    ax.set_ylabel('Gerçekleşen Doğruluk (%)', fontsize=8.5, fontweight='bold')
+    ax.set_title(f'Güven Skoru Kalibrasyonu — {model_label}\n(Doğru Ort: {ok.mean() and pred_df.loc[ok, "confidence"].mean():.2f} | Hatalı Ort: {(~ok).any() and pred_df.loc[~ok, "confidence"].mean():.2f})',
+                 fontsize=8.8, fontweight='bold', color=NAVY)
+    ax.grid(axis='y', alpha=0.25)
     fig.savefig(out_path, dpi=200, facecolor='white')
     plt.close(fig)

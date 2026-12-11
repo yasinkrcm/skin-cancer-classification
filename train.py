@@ -454,6 +454,8 @@ def train(args, name):
                 stale += 1
 
             scheduler.step()
+            if device.type == 'mps':
+                torch.mps.empty_cache()
             if args.patience and stale >= args.patience:
                 print(f'Early stopping: {args.patience} epoch iyileşme yok (epoch {epoch}).', flush=True)
                 break

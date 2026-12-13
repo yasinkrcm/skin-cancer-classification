@@ -398,8 +398,8 @@
         </div>
       </div>
       <div class="cover-footer">
-        <span>Yasin Karaçam &nbsp;•&nbsp; [Öğrenci No] &nbsp;•&nbsp; Derin Öğrenme Dersi</span>
-        <span>01 / 17</span>
+        <span>Yasin Karaçam &nbsp;•&nbsp; Derin Öğrenme Projesi &nbsp;•&nbsp; Derin Öğrenme Dersi</span>
+        <span>01 / 19</span>
       </div>
     </div>
     
@@ -414,7 +414,7 @@
         </div>
         <div class="header-sub">Cilt kanseri ve prekanseröz lezyonların tanımı, klinik bulguları ve ACK / BCC / NEV / SCC / SEK ayrımı</div>
       </div>
-      <div class="page-pill">02 / 18</div>
+      <div class="page-pill">02 / 19</div>
     </div>
     
       <div class="content grid-2">
@@ -444,7 +444,7 @@
         </div>
         <div class="header-sub">Akıllı telefon klinik fotoğrafçılığı, biyopsi doğrulama oranı ve veri sızıntısı kısıtları</div>
       </div>
-      <div class="page-pill">03 / 18</div>
+      <div class="page-pill">03 / 19</div>
     </div>
     
       <div class="content grid-2">
@@ -480,7 +480,7 @@
         </div>
         <div class="header-sub">skin-cancer (PAD-UFES-20 / Kaggle mahdavi1202) temizlik adımları ve 5 sınıftan örnekler</div>
       </div>
-      <div class="page-pill">04 / 18</div>
+      <div class="page-pill">04 / 19</div>
     </div>
     
       <div class="content split-38-62">
@@ -511,7 +511,7 @@
         </div>
         <div class="header-sub">MILP grup optimizasyonu ile sıfır sızıntı ve AlbumentationsX + Mixup/CutMix adımları</div>
       </div>
-      <div class="page-pill">05 / 18</div>
+      <div class="page-pill">05 / 19</div>
     </div>
     
       <div class="content grid-2">
@@ -541,7 +541,7 @@
         </div>
         <div class="header-sub">Eğitim, doğrulama ve test kümelerindeki görüntü ve benzersiz hasta sayıları</div>
       </div>
-      <div class="page-pill">06 / 18</div>
+      <div class="page-pill">06 / 19</div>
     </div>
     
       <div class="content col-stack">
@@ -573,7 +573,7 @@
         </div>
         <div class="header-sub">Gao Huang, Zhuang Liu, Laurens van der Maaten &amp; Kilian Q. Weinberger (CVPR 2017)</div>
       </div>
-      <div class="page-pill">07 / 18</div>
+      <div class="page-pill">07 / 19</div>
     </div>
     
       <div class="content split-38-62">
@@ -600,7 +600,7 @@
         </div>
         <div class="header-sub">Yoğun darboğaz blokları (k=32), özellik yeniden kullanımı ve boyut azaltma yapısı</div>
       </div>
-      <div class="page-pill">08 / 18</div>
+      <div class="page-pill">08 / 19</div>
     </div>
     
       <div class="content col-stack">
@@ -627,7 +627,7 @@
         </div>
         <div class="header-sub">densenet121 / densenet169 / densenet201 mimari ölçekleri, hiperparametreler ve deney kısıtları</div>
       </div>
-      <div class="page-pill">09 / 18</div>
+      <div class="page-pill">09 / 19</div>
     </div>
     
       <div class="content col-stack">
@@ -644,7 +644,7 @@
         
     <div class="card">
       <h3>Eğitim Stratejisi ve Metodolojik Notlar</h3>
-      <ul><li><strong>Erken Durdurma &amp; Seçim:</strong> En iyi ağırlık (best.pt) doğrulama Macro-F1 skoruna göre seçilir; patience = 15 (DenseNet-121&#x27;de 10) ile erken durdurma uygulanır.</li><li><strong>Optimizasyon:</strong> AdamW, CosineAnnealingLR (Linear Warmup), sqrt sınıf ağırlıklı kayıp fonksiyonu ve Apple Silicon (MPS) üzerinde eğitim yürütülmüştür.</li><li><strong>Farklı Eğitim Rejimleri:</strong> DenseNet-121 iki aşamalı (74 epoch, LR=1e-4, Mixup kapalı); DenseNet-169 ve 201 ise güncel pipeline (Mixup/CutMix, Label Smoothing 0,1, 2 epoch backbone freeze) ile yapılandırılmıştır.</li><li><strong>Tek Çalıştırma (Single Run):</strong> Her model seed=42 sabit rastgele tohumuyla bir kez eğitilmiştir; çoklu tohum güven aralığı hesaplanmamıştır.</li></ul>
+      <ul><li><strong>Erken Durdurma &amp; Seçim:</strong> En iyi ağırlık (best.pt) doğrulama Macro-F1 skoruna göre seçilir; patience = 15 (DenseNet-121&#x27;de 10) ile erken durdurma uygulanır.</li><li><strong>Optimizasyon:</strong> AdamW, CosineAnnealingLR (Linear Warmup), sqrt sınıf ağırlıklı kayıp fonksiyonu ve Apple Silicon (MPS) üzerinde eğitim yürütülmüştür.</li><li><strong>Ortak Eğitim Rejimi:</strong> Üç modelin tamamı güncel pipeline (Mixup/CutMix, Label Smoothing 0,1, 2 epoch backbone freeze, AdamW + CosineAnnealingLR) ile eşit koşullarda eğitilmiştir.</li><li><strong>Tek Çalıştırma (Single Run):</strong> Her model seed=42 sabit rastgele tohumuyla bir kez eğitilmiştir; çoklu tohum güven aralığı hesaplanmamıştır.</li></ul>
     </div>
     
       </div>
@@ -661,7 +661,7 @@
         </div>
         <div class="header-sub">Ağırlıklar: output/train/densenet121_20261211T204558_848908Z/best.pt | Sol: Validasyon • Sağ: Test</div>
       </div>
-      <div class="page-pill">10 / 18</div>
+      <div class="page-pill">10 / 19</div>
     </div>
     
       <div class="content col-stack">
@@ -690,7 +690,7 @@
         </div>
         <div class="header-sub">Ağırlıklar: output/train/densenet169_20261210T193602_169486Z/best.pt | Sol: Validasyon • Sağ: Test</div>
       </div>
-      <div class="page-pill">11 / 18</div>
+      <div class="page-pill">11 / 19</div>
     </div>
     
       <div class="content col-stack">
@@ -719,7 +719,7 @@
         </div>
         <div class="header-sub">Üst: DenseNet-201 ROC-PR (Test Macro AUC: %91,15) | Alt Sol: Train / Val Eğrileri</div>
       </div>
-      <div class="page-pill">12 / 18</div>
+      <div class="page-pill">12 / 19</div>
     </div>
     
       <div class="content col-stack">
@@ -746,12 +746,42 @@
     <div class="header">
       <div class="header-left">
         <div class="header-top">
+          <span class="sec-pill">BÖLÜM 4</span>
+          <span class="header-title">Tüm Modellerin Eğitim Eğrileri (Loss, Accuracy &amp; Macro-F1)</span>
+        </div>
+        <div class="header-sub">DenseNet-121 (yeni), DenseNet-169 ve DenseNet-201 için epoch bazlı eğitim/doğrulama eğrileri</div>
+      </div>
+      <div class="page-pill">13 / 19</div>
+    </div>
+    
+      <div class="content grid-3">
+        <div class="fig-box col-stack">
+          <div style="font-weight:700;font-size:13px;color:#111827;margin-bottom:6px;text-align:center;">DenseNet-121 (Best Epoch 39)</div>
+          <img src="file:///Users/yasinkaracam/Documents/Projects/Derin%20O%CC%88g%CC%86renme%20/output/train/densenet121_20261211T204558_848908Z/curves.png" alt="DenseNet-121 curves.png" style="width:100%;height:auto;object-fit:contain;" />
+        </div>
+        <div class="fig-box col-stack">
+          <div style="font-weight:700;font-size:13px;color:#111827;margin-bottom:6px;text-align:center;">DenseNet-169 (Best Epoch 36)</div>
+          <img src="file:///Users/yasinkaracam/Documents/Projects/Derin%20O%CC%88g%CC%86renme%20/output/train/densenet169_20261210T193602_169486Z/curves.png" alt="DenseNet-169 curves.png" style="width:100%;height:auto;object-fit:contain;" />
+        </div>
+        <div class="fig-box col-stack">
+          <div style="font-weight:700;font-size:13px;color:#111827;margin-bottom:6px;text-align:center;">DenseNet-201 (Best Epoch 10)</div>
+          <img src="file:///Users/yasinkaracam/Documents/Projects/Derin%20O%CC%88g%CC%86renme%20/output/train/densenet201_20261210T232841_372374Z/curves.png" alt="DenseNet-201 curves.png" style="width:100%;height:auto;object-fit:contain;" />
+        </div>
+      </div>
+    </div>
+    
+    <div class="slide">
+      
+    <div class="accent-strip"></div>
+    <div class="header">
+      <div class="header-left">
+        <div class="header-top">
           <span class="sec-pill">BÖLÜM 5</span>
           <span class="header-title">Test Sonuçları: Varyant ve Ensemble Performans Kıyaslaması</span>
         </div>
         <div class="header-sub">Test kümesi (333 cilt lezyonu görüntüsü / 192 hasta grubu) metrikleri ve sınıf bazlı F1 analizi</div>
       </div>
-      <div class="page-pill">13 / 18</div>
+      <div class="page-pill">14 / 19</div>
     </div>
     
       <div class="content col-stack">
@@ -787,7 +817,7 @@
         </div>
         <div class="header-sub">Görüntü (333) ve hasta grubu (192) düzeyinde hata dağılımları ve güven skoru analizi</div>
       </div>
-      <div class="page-pill">14 / 18</div>
+      <div class="page-pill">15 / 19</div>
     </div>
     
       <div class="content split-65-35">
@@ -817,7 +847,7 @@
         </div>
         <div class="header-sub">forward_features uzamsal aktivasyon haritaları ve klinik karar destek arayüzleri</div>
       </div>
-      <div class="page-pill">15 / 18</div>
+      <div class="page-pill">16 / 19</div>
     </div>
     
       <div class="content split-65-35">
@@ -827,7 +857,7 @@
         
     <div class="card">
       <h3>Grad-CAM &amp; Prototipler</h3>
-      <ul><li><strong>Grad-CAM Yorumu:</strong> Isı haritaları modellerin cerrahi kalem çizimi (ör. ortadaki ACK olgusu) yerine doğrudan lezyon merkezine ve dokusuna odaklandığını doğrular.</li><li><strong>Performans Notu:</strong> Tamamlanan modeller arasında en yüksek görüntü doğruluğu DenseNet-121 ile %75,08 (Hasta: %72,92, Macro F1: %68,62) olarak ölçülmüştür.</li><li><strong>Karar Destek Arayüzleri:</strong> PySide6 masaüstü uygulaması (app.py — hedef sınıf seçilebilir Grad-CAM + PNG rapor), FastAPI servisi (api.py) ve SwiftUI iOS uygulaması (ios/SkinScan) geliştirilmiştir.</li></ul>
+      <ul><li><strong>Grad-CAM Yorumu:</strong> Isı haritaları modellerin doğrudan lezyon merkezine, sınırlarına ve pigment dokusuna odaklandığını göstermektedir.</li><li><strong>Performans Notu:</strong> Tamamlanan modeller arasında en yüksek görüntü doğruluğu DenseNet-121 ile %75,08 (Hasta: %72,92, Macro F1: %68,62) olarak ölçülmüştür.</li><li><strong>Karar Destek Arayüzleri:</strong> PySide6 masaüstü uygulaması (app.py — hedef sınıf seçilebilir Grad-CAM + PNG rapor), FastAPI servisi (api.py) ve SwiftUI iOS uygulaması (ios/SkinScan) geliştirilmiştir.</li></ul>
     </div>
     
       </div>
@@ -844,14 +874,14 @@
         </div>
         <div class="header-sub">Model seçimi gerekçesi, hasta bazlı veri analizi tasarımı ve düzenlileştirilmiş eğitim pipeline’ı</div>
       </div>
-      <div class="page-pill">16 / 18</div>
+      <div class="page-pill">17 / 19</div>
     </div>
     
       <div class="content grid-3">
         
     <div class="card">
       <h3>Neden En İyi Model?</h3>
-      <ul><li><strong>Tekil Lider: DenseNet-169:</strong> Doğrulama Macro-F1 (0.7102) ve hasta bazlı doğrulukta en dengeli tekil modeldir; 12.49M parametre ile kapasite/genelleme dengesini kurar.</li><li><strong>Ensemble Üstünlüğü:</strong> 121 + 169 + 201 olasılık ortalaması, farklı derinliklerdeki öznitelikleri birleştirerek ROC-AUC ve Macro-F1’de tekil modelleri geçer.</li><li><strong>Neden 201 Değil?:</strong> DenseNet-201 (18.1M) 2.217 görüntülük veri setinde 10. epoch’ta zirve yapıp erken aşırı öğrenmeye girdiğinden tekil seçimde geride kalmıştır.</li></ul>
+      <ul><li><strong>Val Macro-F1 Seçimi: DenseNet-169:</strong> Doğrulama Macro-F1 (0.7102) ile seçilen modeldir; test Macro-F1’de DenseNet-121 (%68.62) ile neredeyse aynıdır (%68.65), DenseNet-121 ise %75.08 görüntü doğruluğu ve 6.96M parametre ile öne çıkar.</li><li><strong>Ensemble Üstünlüğü: AUC &amp; Hasta Acc:</strong> 121 + 169 + 201 olasılık ortalaması, farklı derinliklerdeki öznitelikleri birleştirerek test ROC-AUC (%92.40) ve hasta bazlı doğrulukta (%77.08) tüm tekil modelleri geçer.</li><li><strong>Neden 201 Değil?:</strong> DenseNet-201 (18.1M) 2.217 görüntülük veri setinde 10. epoch’ta zirve yapıp erken aşırı öğrenmeye girdiğinden tekil seçimde geride kalmıştır.</li></ul>
     </div>
     
         
@@ -880,7 +910,7 @@
         </div>
         <div class="header-sub">Veri kümesi, deney tasarımı ve uygulama düzeyindeki metodolojik kısıtlar</div>
       </div>
-      <div class="page-pill">17 / 18</div>
+      <div class="page-pill">18 / 19</div>
     </div>
     
       <div class="content grid-2">
@@ -910,7 +940,7 @@
         </div>
         <div class="header-sub">Genel değerlendirme, klinik kullanım uyarısı ve ileri araştırma adımları</div>
       </div>
-      <div class="page-pill">18 / 18</div>
+      <div class="page-pill">19 / 19</div>
     </div>
     
       <div class="content grid-2">

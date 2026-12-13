@@ -501,6 +501,36 @@ def plot_train_curves(history_df: pd.DataFrame, model_label: str, out_path: Path
     plt.close(fig)
 
 
+def plot_all_train_curves(curves: list[tuple[str, pd.DataFrame, int]], out_path: Path):
+    """Her model için tam genişlikte bir satır: Loss | Accuracy | Macro-F1 (3 satırlı kombine figür)."""
+    _style_axes()
+    fig, axes = plt.subplots(len(curves), 3, figsize=(12.6, 2.1 * len(curves)), layout='constrained')
+    axes = np.atleast_2d(axes)
+    panels = [
+        ('train_loss', 'val_loss', 'Loss', None),
+        ('train_accuracy', 'val_accuracy', 'Accuracy', (0, 1.02)),
+        ('train_macro_f1', 'val_macro_f1', 'Macro-F1', (0, 1.02)),
+    ]
+    for row, (label, hist, best_ep) in enumerate(curves):
+        ep = hist['epoch'].values
+        for col, (tr_col, va_col, name, ylim) in enumerate(panels):
+            ax = axes[row, col]
+            ax.plot(ep, hist[tr_col], color=BLUE, lw=1.4, label='Train')
+            ax.plot(ep, hist[va_col], color=ORANGE, lw=1.4, label='Val')
+            if best_ep and best_ep in ep:
+                ax.axvline(best_ep, color='#475569', ls=':', lw=1.3,
+                           label=f'Best epoch {best_ep}')
+            ax.set(title=f'{label} · {name}', xlabel='Epoch')
+            if ylim:
+                ax.set_ylim(*ylim)
+            ax.grid(alpha=0.25)
+            ax.legend(fontsize=7.5)
+            ax.title.set_fontsize(10.5)
+            ax.title.set_fontweight('bold')
+    fig.savefig(out_path, dpi=200, facecolor='white')
+    plt.close(fig)
+
+
 def plot_test_comparison_bars(rows: list, out_path: Path):
     _style_axes()
     metrics = [

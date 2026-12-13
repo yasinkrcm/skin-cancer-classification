@@ -1,4 +1,4 @@
-"""17 slaytlık proje sunumunu (grafikler + HTML + PDF) gerçek veri ve modellerden üretir.
+"""19 slaytlık proje sunumunu (grafikler + HTML + PDF) gerçek veri ve modellerden üretir.
 
 Kullanım:
   python generate_presentation.py --author "Yasin Karaçam" --student-id "Öğrenci No" --device cpu
@@ -19,6 +19,7 @@ from presentation_charts import (
     find_model_runs,
     get_predictions,
     make_ensemble_df,
+    plot_all_train_curves,
     plot_confidence_calibration,
     plot_confusion_matrices,
     plot_densenet_arch,
@@ -62,7 +63,7 @@ def find_chrome() -> Path | None:
     return None
 
 
-def slide_header(section: str, title: str, subtitle: str, page: int, total: int = 19) -> str:
+def slide_header(section: str, title: str, subtitle: str, page: int, total: int = 20) -> str:
     return f"""
     <div class="accent-strip"></div>
     <div class="header">
@@ -183,8 +184,8 @@ def render_html(ctx: dict) -> str:
         acc_s = s.get('accum_steps', 1) or 1
         eff = bs * acc_s
         lr_val = f'{s["lr"]:.0e}' if s.get('lr') else '3e-4 / 1e-4'
-        mix_txt = 'Açık (α=0,2, p=0,5)' if (s.get('mixup_prob') or 0) > 0 else ('Kapalı' if r else 'Açık (α=0,2, p=0,5)')
-        hl = ' class="highlight"' if spec['key'] == 'densenet201' else ''
+        mix_txt = 'Açık (Mixup α=0,2 · uygulama olasılığı p=0,5 · CutMix α=1,0)' if (s.get('mixup_prob') or 0) > 0 else ('Kapalı' if r else 'Açık (Mixup α=0,2 · p=0,5 · CutMix α=1,0)')
+        hl = ' class="highlight"' if spec['key'] == 'densenet121' else ''
         var_rows_html.append(
             f'<tr{hl}><td><strong>{esc(spec["label"])}</strong></td><td>{esc(spec["scale"])}</td>'
             f'<td>{esc(spec["blocks"])}</td><td>224 × 224</td><td>{esc(spec["last_ch"])}</td>'
@@ -208,6 +209,7 @@ def render_html(ctx: dict) -> str:
             ('ROC-PR', f'Val Macro AUC {v201["macro_roc_auc"]:.4f}; Test Macro AUC {t201["macro_roc_auc"]:.4f} (en yüksek {max(t201["per_class"].items(), key=lambda x: x[1]["roc_auc"])[0]}: {max(v["roc_auc"] for v in t201["per_class"].values()):.4f}).'),
             ('Eğitim Seyri', f'En iyi doğrulama Macro-F1 ({v201["macro_f1"]:.4f}) {dn201["best_epoch"]}. epochta elde edilmiştir.'),
             ('Early Stopping', f'Toplam {dn201["epochs_run"]} epoch ({dn201["train_seconds"]/60:.1f} dk) çalıştıktan sonra erken durdurma uygulanmıştır.'),
+            ('Eğri Üzerindeki Sıçrama (Epoch 15→17)', 'Train Accuracy 0,91 → 0,74 düşmesi koşunun sistem çökmesi sonrası 8. epoch checkpointinden devam ettirilmesinden kaynaklanır: resume sırasında AdamW optimizer momentları sıfırlanmış, yüksek başlangıç LR ile geçici salınım oluşmuştur. Cosine LR düştükçe eğitim yatışmış; en iyi ağırlık (10. epoch) salınımdan ÖNCE kaydedildiği için model genelleme etkilenmemiştir.'),
         ]
     elif dn121 and dn121['finished']:
         t121 = dn121['test']
@@ -255,13 +257,12 @@ def render_html(ctx: dict) -> str:
         aucs = [ev[s['key']]['test']['macro_roc_auc'] for s in finished_specs]
         acc_str = fmt_pct(accs[0]) if len(accs) == 1 else f'{fmt_pct(min(accs))} → {fmt_pct(max(accs))}'
         auc_str = f'{aucs[0]:.4f}' if len(aucs) == 1 else f'{min(aucs):.4f} → {max(aucs):.4f}'
-        ens_str = f'; Ensemble {fmt_pct(ens["test"]["accuracy"])}' if ens else ''
         if ens:
             s17_genel = (
-                f"Tekil modeller %69,67–%75,08 doğruluk aralığında kaldı. "
-                f"3’lü ensemble %{ens['image']['accuracy']*100:.2f} doğruluk, "
-                f"{ens['image']['macro_auc']:.4f} AUC ve %{ens['patient']['accuracy']*100:.2f} hasta doğruluğuna ulaştı."
-            ).replace('.', ',')
+                f"Tekil modeller {fmt_pct(min(accs))}–{fmt_pct(max(accs))} doğruluk aralığında kaldı. "
+                f"3'lü ensemble {fmt_pct(ens['test']['accuracy'])} doğruluk, "
+                f"{ens['test']['macro_roc_auc']:.4f} AUC ve {fmt_pct(ens['test']['patient_accuracy'])} hasta doğruluğuna ulaştı."
+            )
         else:
             s17_genel = f'Hasta bazlı sızıntısız MILP bölmede tamamlanan DenseNet model(ler)iyle test doğruluğu {acc_str} ve Macro ROC-AUC {auc_str} elde edilmiştir.'
     else:
@@ -339,7 +340,7 @@ def render_html(ctx: dict) -> str:
       </div>
       <div class="cover-footer">
         <span>{esc(ctx["author"])} &nbsp;•&nbsp; {esc(ctx["student_id"])} &nbsp;•&nbsp; {esc(ctx["course"])}</span>
-        <span>01 / 19</span>
+        <span>01 / 20</span>
       </div>
     </div>
     """)
@@ -395,7 +396,11 @@ def render_html(ctx: dict) -> str:
     """)
 
     # 4. Slide 4
-    s4_dist_img = f'<div class="sub-fig"><img src="{cls_dist_uri}" alt="Ham Sınıf Dağılımı" /></div>' if cls_dist_uri else ''
+    s4_dist_img = (
+        f'<div class="sub-fig">'
+        f'<div style="font-size:9pt;color:#475569;margin-bottom:5px;"><strong>Şekil: HAM (temizlik öncesi) sınıf dağılımı</strong> — temizlenmiş sayılar Slayt 2 ve Slayt 6 tablolarındadır (ör. BCC 845 → 833).</div>'
+        f'<img src="{cls_dist_uri}" alt="Ham Sınıf Dağılımı" /></div>'
+    ) if cls_dist_uri else ''
     slides_html.append(f"""
     <div class="slide">
       {slide_header('BÖLÜM 2', 'Veri Seti Tanıtımı: PAD-UFES-20 Künyesi ve Örnek Görüntüler', 'skin-cancer (PAD-UFES-20 / Kaggle mahdavi1202) temizlik adımları ve 5 sınıftan örnekler', 4)}
@@ -511,9 +516,9 @@ def render_html(ctx: dict) -> str:
           <tbody>{"".join(var_rows_html)}</tbody>
         </table>
         {card_bullets('Eğitim Stratejisi ve Metodolojik Notlar', [
-            ('Erken Durdurma & Seçim', 'En iyi ağırlık (best.pt) doğrulama Macro-F1 skoruna göre seçilir; patience = 15 (DenseNet-121\'de 10) ile erken durdurma uygulanır.'),
+            ('Erken Durdurma & Seçim', 'En iyi ağırlık (best.pt) doğrulama Macro-F1 skoruna göre seçilir; patience = 15 üç varyantta da aynıdır. Best epoch → durma epoch ilişkisi: DenseNet-121 → 39 + 15 = 54, DenseNet-169 → 36 + 15 = 51, DenseNet-201 → 10 + 15 = 25.'),
             ('Optimizasyon', 'AdamW, CosineAnnealingLR (Linear Warmup), sqrt sınıf ağırlıklı kayıp fonksiyonu ve Apple Silicon (MPS) üzerinde eğitim yürütülmüştür.'),
-            ('Ortak Eğitim Rejimi', 'Üç modelin tamamı güncel pipeline (Mixup/CutMix, Label Smoothing 0,1, 2 epoch backbone freeze, AdamW + CosineAnnealingLR) ile eşit koşullarda eğitilmiştir.'),
+            ('Ortak Eğitim Rejimi ve Gerçek Fark', 'Üç varyant da aynı çekirdek pipeline ile eğitilmiştir: Mixup α=0,2 (uygulama olasılığı p=0,5), CutMix α=1,0, Label Smoothing 0,1, başlangıç LR 3e-4 ve patience 15. Tek koşul farkı hedef epoch sayısıdır: DenseNet-121 80, 169 ve 201 ise 100 epoch hedefiyle eğitilmiştir.'),
             ('Tek Çalıştırma (Single Run)', 'Her model seed=42 sabit rastgele tohumuyla bir kez eğitilmiştir; çoklu tohum güven aralığı hesaplanmamıştır.'),
         ])}
       </div>
@@ -578,25 +583,13 @@ def render_html(ctx: dict) -> str:
     </div>
     """)
 
-    # 13. Slide 13 (All Models curves.png)
-    c121 = (sorted(Path('output/train').glob('densenet121_*'))[-1] / 'curves.png').resolve().as_uri()
-    c169 = (sorted(Path('output/train').glob('densenet169_*'))[-1] / 'curves.png').resolve().as_uri()
-    c201 = (sorted(Path('output/train').glob('densenet201_*'))[-1] / 'curves.png').resolve().as_uri()
+    # 13. Slide 13 (Tüm modellerin eğrileri — kombine tam genişlik figür)
     slides_html.append(f"""
     <div class="slide">
-      {slide_header('BÖLÜM 4', 'Tüm Modellerin Eğitim Eğrileri (Loss, Accuracy & Macro-F1)', 'DenseNet-121 (yeni), DenseNet-169 ve DenseNet-201 için epoch bazlı eğitim/doğrulama eğrileri', 13)}
-      <div class="content col-stack" style="gap:8px;">
-        <div class="fig-box" style="flex:1;padding:6px 10px;display:flex;align-items:center;gap:12px;">
-          <div style="width:140px;font-weight:700;font-size:12px;color:#111827;flex-shrink:0;">DenseNet-121<br><span style="font-weight:500;color:#4f46e5;">Best Epoch: 39</span></div>
-          <img src="{c121}" alt="DenseNet-121 curves.png" style="flex:1;max-height:160px;width:auto;object-fit:contain;" />
-        </div>
-        <div class="fig-box" style="flex:1;padding:6px 10px;display:flex;align-items:center;gap:12px;">
-          <div style="width:140px;font-weight:700;font-size:12px;color:#111827;flex-shrink:0;">DenseNet-169<br><span style="font-weight:500;color:#4f46e5;">Best Epoch: 36</span></div>
-          <img src="{c169}" alt="DenseNet-169 curves.png" style="flex:1;max-height:160px;width:auto;object-fit:contain;" />
-        </div>
-        <div class="fig-box" style="flex:1;padding:6px 10px;display:flex;align-items:center;gap:12px;">
-          <div style="width:140px;font-weight:700;font-size:12px;color:#111827;flex-shrink:0;">DenseNet-201<br><span style="font-weight:500;color:#4f46e5;">Best Epoch: 10</span></div>
-          <img src="{c201}" alt="DenseNet-201 curves.png" style="flex:1;max-height:160px;width:auto;object-fit:contain;" />
+      {slide_header('BÖLÜM 4', 'Tüm Modellerin Eğitim Eğrileri (Loss, Accuracy & Macro-F1)', 'DenseNet-121 (yeni), DenseNet-169 ve DenseNet-201 için epoch bazlı eğitim/doğrulama eğrileri — her model tam genişlikte bir satır; noktalı dikey çizgi best epoch', 13)}
+      <div class="content col-stack">
+        <div class="fig-box flex-1">
+          <img src="{figs['curves_all'].resolve().as_uri()}" alt="Tüm modellerin eğitim eğrileri" />
         </div>
       </div>
     </div>
@@ -617,6 +610,9 @@ def render_html(ctx: dict) -> str:
           </thead>
           <tbody>{"".join(comp_rows_html)}</tbody>
         </table>
+        <div style="font-size:9.5pt;color:#475569;margin:2px 0 4px 4px;">
+          <strong>Tanım — Hasta Acc:</strong> hastaya ait tüm görüntülerin sınıf olasılıkları hasta düzeyinde ortalanır ve bu ortalama olasılıkla sınıflandırma yapılır; doğruluk hasta başına hesaplanır (333 görüntü → 192 hasta kararı).
+        </div>
         <div class="grid-2 flex-1">
           <div class="fig-box">
             <img src="{figs['test_bars'].resolve().as_uri()}" alt="Test Kıyaslama Çubukları" />
@@ -674,7 +670,7 @@ def render_html(ctx: dict) -> str:
       {slide_header('BÖLÜM 5', 'Neden En İyi Model, Neden Bu Veri Analizi ve Eğitim Stratejisi?', 'Model seçimi gerekçesi, hasta bazlı veri analizi tasarımı ve düzenlileştirilmiş eğitim pipeline’ı', 17)}
       <div class="content grid-3">
         {card_bullets('Neden En İyi Model?', [
-            ('Net Özet', 'En hafif ve eşit F1 için DenseNet-121 (%68,62 F1, 6,96M); en iyi genel ve klinik performans için 3’lü Ensemble (0,9240 AUC, %77,08 Hasta Acc).'),
+            ('Tek Cümlelik Cevap', 'Klinik kullanım için önerilen 3’lü Ensemble’dır (AUC 0.9240, Hasta Acc %77.08); tekil model gerekiyorsa en hafif ve sınıf dengesi en iyi olan DenseNet-121 seçilir (%75.08 doğruluk, 6.96M param).'),
             ('Val Macro-F1 Seçimi: DenseNet-169', 'Doğrulama Macro-F1 (0.7102) ile seçilen modeldir; test Macro-F1’de DenseNet-121 (%68.62) ile neredeyse aynıdır (%68.65), DenseNet-121 ise %75.08 görüntü doğruluğu ve 6.96M parametre ile öne çıkar.'),
             ('Ensemble Üstünlüğü: AUC & Hasta Acc', '121 + 169 + 201 olasılık ortalaması, farklı derinliklerdeki öznitelikleri birleştirerek test ROC-AUC (%92.40) ve hasta bazlı doğrulukta (%77.08) tüm tekil modelleri geçer.'),
             ('Neden 201 Değil?', 'DenseNet-201 (18.1M) 2.217 görüntülük veri setinde 10. epoch’ta zirve yapıp erken aşırı öğrenmeye girdiğinden tekil seçimde geride kalmıştır.'),
@@ -727,6 +723,22 @@ def render_html(ctx: dict) -> str:
             ('Çoklu Tohum ve Çapraz Doğrulama', 'Eşitlenmiş hiperparametrelerle çoklu tohum (multi-seed) veya 5-katlı hasta bazlı çapraz doğrulama ile güven aralığı hesaplanması.'),
             ('Artefakt Temizliği & Cihaz İçi Çıkarım', 'Cerrahi kalem işareti maskeleme, Focal Loss ile SCC başarımının artırılması ve iOS için CoreML / TorchScript Lite paketlemesi.'),
         ])}
+      </div>
+    </div>
+    """)
+
+    # 19. Slide 20 (Kapanış — kapak stiliyle aynı)
+    slides_html.append(f"""
+    <div class="slide cover-slide">
+      <div class="cover-glow"></div>
+      <div class="cover-body" style="flex:1;justify-content:center;align-items:center;text-align:center;gap:0.3in;">
+        <div class="cover-pill">DERİN ÖĞRENME PROJESİ • PAD-UFES-20</div>
+        <div class="cover-title" style="font-size:42pt;">Dinlediğiniz için<br><span>teşekkür ederim</span></div>
+        <div class="cover-sub" style="max-width:9in;">Sorularınızı memnuniyetle yanıtlarım.<br>{esc(ctx["author"])} • {esc(ctx["student_id"])}</div>
+      </div>
+      <div class="cover-footer">
+        <span>{esc(ctx["author"])} &nbsp;•&nbsp; {esc(ctx["student_id"])} &nbsp;•&nbsp; {esc(ctx["course"])}</span>
+        <span>20 / 20</span>
       </div>
     </div>
     """)
@@ -1123,7 +1135,7 @@ def render_html(ctx: dict) -> str:
 
 
 def main():
-    parser = argparse.ArgumentParser(description='17 slaytlık PDF sunumunu gerçek verilerden üret.')
+    parser = argparse.ArgumentParser(description='19 slaytlık PDF sunumunu gerçek verilerden üret.')
     parser.add_argument('--data', type=Path, default=Path('Dataset'))
     parser.add_argument('--source', type=Path, default=Path('skin-cancer'))
     parser.add_argument('--output', type=Path, default=Path('output'))
@@ -1243,6 +1255,7 @@ def main():
         'roc_169': fig_dir / 'fig11_roc_pr_densenet169.png',
         'roc_201': fig_dir / 'fig12_roc_pr_densenet201.png',
         'train_curves': fig_dir / 'fig12_train_curves.png',
+        'curves_all': fig_dir / 'fig13_curves_all.png',
         'test_bars': fig_dir / 'fig13_test_bars.png',
         'per_class_f1': fig_dir / 'fig13_per_class_f1.png',
         'cm_grid': fig_dir / 'fig14_confusion_matrices.png',
@@ -1271,6 +1284,17 @@ def main():
         plot_train_curves(eval_results['densenet121']['history'], 'DenseNet-121 (Referans)', figs['train_curves'])
     else:
         plot_roc_pr_pair('Eğitim Eğrileri', None, None, classes, figs['train_curves'], pending_note='Tamamlanmış eğitim geçmişi bekleniyor.')
+
+    # Slide 13: tüm modellerin eğrileri — her model tam genişlikte bir satır
+    curves_all = []
+    for spec in VARIANT_SPECS:
+        r = eval_results.get(spec['key'])
+        if r and r['finished'] and isinstance(r.get('history'), pd.DataFrame) and not r['history'].empty:
+            curves_all.append((spec['label'], r['history'], r['best_epoch']))
+    if curves_all:
+        plot_all_train_curves(curves_all, figs['curves_all'])
+    else:
+        plot_roc_pr_pair('Eğitim Eğrileri', None, None, classes, figs['curves_all'], pending_note='Tamamlanmış eğitim geçmisi bekleniyor.')
 
     plot_confusion_matrices(eval_results, classes, figs['cm_grid'])
     plot_per_class_f1_bars(eval_results, ensemble, classes, figs['per_class_f1'])
